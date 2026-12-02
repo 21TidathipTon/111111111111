@@ -1,0 +1,2845 @@
+<!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LearnLadder – บันไดการเรียนรู้ตลอดชีวิต</title>
+
+  <!-- โหลด Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- โหลด Chart.js สำหรับกราฟแดชบอร์ด -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- โหลด Google Fonts: Noto Sans Thai, Prompt, Mali -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    // ตั้งค่า Tailwind CSS เบื้องต้น
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', '"Prompt"', 'sans-serif'],
+            display: ['"Prompt"', '"Noto Sans Thai"', 'sans-serif'],
+            kids: ['"Mali"', '"Noto Sans Thai"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              sky: '#2563EB',
+              violet: '#7C3AED',
+              sun: '#F59E0B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ตัวแปรขนาดตัวอักษรสำหรับปรับ A- / A / A+ */
+    :root {
+      --ll-font-scale: 1;
+    }
+
+    body {
+      font-size: calc(16px * var(--ll-font-scale));
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* โหมดตัวอักษรอ่านง่ายสำหรับผู้มีภาวะ Dyslexia */
+    body.dyslexia-mode {
+      font-family: 'Mali', 'Noto Sans Thai', sans-serif !important;
+      letter-spacing: 0.04em;
+      word-spacing: 0.14em;
+      line-height: 1.85;
+    }
+
+    /* โหมด Contrast สูง */
+    body.high-contrast {
+      filter: contrast(1.15);
+    }
+
+    /* Micro-interactions การ์ดและปุ่ม */
+    .ll-card {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .ll-card:hover {
+      transform: translateY(-3px);
+    }
+
+    /* ซ่อน Scrollbar บางส่วนให้ดูสะอาด */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* แอนิเมชัน Toast */
+    @keyframes slideUpToast {
+      0% { opacity: 0; transform: translateY(16px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter {
+      animation: slideUpToast 0.25s ease-out forwards;
+    }
+
+    /* แอนิเมชัน Confetti แบบเบาๆ */
+    @keyframes confettiFall {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(540deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -12px;
+      z-index: 9999;
+      pointer-events: none;
+      animation: confettiFall 2.2s linear forwards;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col selection:bg-violet-200 selection:text-violet-900 dark:selection:bg-violet-800 dark:selection:text-white">
+
+  <!-- แถบนำทางด้านบน (Top Navbar) -->
+  <header class="sticky top-0 z-40 no-print bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+
+      <!-- ปุ่มเปิด Sidebar บนมือถือ + โลโก้ LearnLadder -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button
+          id="btn-toggle-sidebar"
+          type="button"
+          aria-label="เปิดหรือปิดเมนูนำทาง"
+          class="lg:hidden p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onclick="navigateTo('home')"
+          class="flex items-center gap-2.5 text-left group focus:outline-none"
+        >
+          <!-- โลโก้ SVG บันไดการเรียนรู้ -->
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 via-violet-600 to-amber-500 flex items-center justify-center text-white shadow-md shadow-violet-500/20 group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 20h6v-5h5v-5h5V4"/>
+              <circle cx="7" cy="7" r="2" fill="currentColor" class="text-amber-300"/>
+            </svg>
+          </div>
+          <div class="truncate">
+            <span class="font-display font-bold text-base sm:text-lg bg-gradient-to-r from-blue-600 via-violet-600 to-amber-500 bg-clip-text text-transparent">
+              LearnLadder
+            </span>
+            <span class="hidden sm:inline-block text-xs text-slate-500 dark:text-slate-400 ml-1.5 font-medium" data-i18n="brand_sub">
+              บันไดการเรียนรู้ตลอดชีวิต
+            </span>
+          </div>
+        </button>
+      </div>
+
+      <!-- แถบค้นหาด่วนระดับกลาง (Desktop) -->
+      <div class="hidden md:flex items-center flex-1 max-w-md mx-3">
+        <div class="relative w-full">
+          <input
+            id="global-search-input"
+            type="search"
+            aria-label="ค้นหาระดับชั้น หน้า หรือฟีเจอร์"
+            placeholder="ค้นหาระดับชั้น, แดชบอร์ด, ตั้งค่า..."
+            oninput="handleQuickSearch(this.value)"
+            class="w-full pl-9 pr-4 py-2 text-sm rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-violet-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition"
+          />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <!-- ผลลัพธ์ค้นหาด่วน -->
+          <div id="quick-search-results" class="hidden absolute left-0 right-0 mt-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden z-50"></div>
+        </div>
+      </div>
+
+      <!-- เครื่องมือปรับการเข้าถึง, ภาษา, ธีม และโปรไฟล์ -->
+      <div class="flex items-center gap-1 sm:gap-1.5">
+
+        <!-- ปุ่มปรับขนาดตัวอักษร A- A A+ -->
+        <div class="hidden sm:flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-0.5 border border-slate-200/70 dark:border-slate-700" role="group" aria-label="ปรับขนาดตัวอักษร">
+          <button type="button" onclick="adjustFontSize(-0.08)" aria-label="ลดขนาดตัวอักษร" class="px-2 py-1 text-xs font-semibold rounded-lg hover:bg-white dark:hover:bg-slate-700 transition">A-</button>
+          <button type="button" onclick="resetFontSize()" aria-label="ขนาดตัวอักษรปกติ" class="px-2 py-1 text-xs font-semibold rounded-lg hover:bg-white dark:hover:bg-slate-700 transition">A</button>
+          <button type="button" onclick="adjustFontSize(0.08)" aria-label="เพิ่มขนาดตัวอักษร" class="px-2 py-1 text-xs font-semibold rounded-lg hover:bg-white dark:hover:bg-slate-700 transition">A+</button>
+        </div>
+
+        <!-- ปุ่มสลับภาษา ไทย / EN -->
+        <button
+          id="btn-lang-toggle"
+          type="button"
+          onclick="toggleLanguage()"
+          aria-label="สลับภาษาไทยและอังกฤษ"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-violet-50 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300 border border-violet-200 dark:border-violet-800 hover:bg-violet-100 transition"
+        >
+          TH / EN
+        </button>
+
+        <!-- ปุ่มสลับ Dark Mode -->
+        <button
+          id="btn-theme-toggle"
+          type="button"
+          onclick="toggleDarkMode()"
+          aria-label="สลับโหมดมืดและโหมดสว่าง"
+          class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+        >
+          <!-- ไอคอนพระจันทร์/พระอาทิตย์อัปเดตผ่าน JS -->
+          <span id="theme-icon">🌙</span>
+        </button>
+
+        <!-- ป้าย XP / Level และปุ่มโปรไฟล์ -->
+        <button
+          type="button"
+          onclick="navigateTo('dashboard')"
+          class="flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-xl bg-gradient-to-r from-blue-600/10 to-violet-600/10 dark:from-blue-500/20 dark:to-violet-500/20 border border-blue-200/70 dark:border-violet-700/60 hover:border-violet-400 transition"
+        >
+          <span class="text-sm" aria-hidden="true">⚡</span>
+          <div class="text-left leading-tight">
+            <div class="text-[11px] font-bold text-violet-700 dark:text-violet-300">
+              Lv.<span id="nav-level">1</span>
+            </div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400">
+              <span id="nav-xp">0</span> XP
+            </div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- โครงสร้างหลัก: Sidebar ซ้าย + พื้นที่เนื้อหาหลักขวา -->
+  <div class="flex-1 flex max-w-7xl w-full mx-auto relative">
+
+    <!-- Overlay สำหรับปิด Sidebar บนมือถือ -->
+    <div id="sidebar-backdrop" onclick="closeSidebar()" class="fixed inset-0 bg-slate-950/50 z-30 hidden lg:hidden"></div>
+
+    <!-- แถบเมนูด้านข้าง (Sidebar Navigation) -->
+    <aside
+      id="main-sidebar"
+      aria-label="เมนูหลักของแพลตฟอร์ม"
+      class="no-print fixed lg:sticky top-16 left-0 z-30 h-[calc(100vh-4rem)] w-64 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out overflow-y-auto p-3 flex flex-col justify-between"
+    >
+      <div class="space-y-5">
+        <!-- หมวดเมนูหลัก -->
+        <div>
+          <p class="px-3 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500" data-i18n="nav_main">
+            เมนูหลัก
+          </p>
+          <nav class="space-y-1">
+            <button data-nav="home" onclick="navigateTo('home')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+              <span>🏠</span>
+              <span data-i18n="nav_home">หน้าแรก</span>
+            </button>
+            <button data-nav="dashboard" onclick="navigateTo('dashboard')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+              <span>📊</span>
+              <span data-i18n="nav_dashboard">แดชบอร์ดส่วนตัว</span>
+            </button>
+            <button data-nav="settings" onclick="navigateTo('settings')" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+              <span>⚙️</span>
+              <span data-i18n="nav_settings">ตั้งค่า &amp; ข้อมูล (JSON)</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- หมวดบันได 9 ระดับ -->
+        <div>
+          <p class="px-3 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500" data-i18n="nav_levels">
+            บันได 9 ระดับการเรียนรู้
+          </p>
+          <nav id="sidebar-levels-list" class="space-y-1">
+            <!-- สร้างรายการระดับชั้นด้วย JavaScript -->
+          </nav>
+        </div>
+
+        <!-- หมวดโซนเพิ่มเติม (เตรียมรองรับขั้นถัดไป) -->
+        <div>
+          <p class="px-3 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500" data-i18n="nav_hubs">
+            คลังเครื่องมือ &amp; โซนพิเศษ
+          </p>
+          <nav class="space-y-1">
+            <button onclick="openStageNotice('tools')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-left">
+              <span class="flex items-center gap-2.5"><span>🧰</span><span>คลังเครื่องมือกลาง</span></span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">ขั้น 5</span>
+            </button>
+            <button onclick="openStageNotice('resources')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-left">
+              <span class="flex items-center gap-2.5"><span>📚</span><span>คลังแหล่งเรียนรู้ฟรี</span></span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">ขั้น 5</span>
+            </button>
+            <button onclick="openStageNotice('guardians')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-left">
+              <span class="flex items-center gap-2.5"><span>👩‍🏫</span><span>โซนผู้ปกครอง / ครู</span></span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">ขั้น 6</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <!-- การ์ดโปรไฟล์ย่อด้านล่าง Sidebar -->
+      <div class="mt-6 p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70">
+        <div class="flex items-center gap-2.5">
+          <div id="sidebar-avatar" class="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-violet-500 text-white flex items-center justify-center font-bold text-sm">
+            น
+          </div>
+          <div class="min-w-0 flex-1">
+            <div id="sidebar-username" class="text-xs font-bold truncate">ผู้เรียนคนเก่ง</div>
+            <div id="sidebar-current-level" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">ยังไม่ได้เลือกระดับ</div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="openOnboardingModal(true)"
+          class="mt-2.5 w-full py-1.5 px-2 text-[11px] font-semibold rounded-xl bg-white dark:bg-slate-900 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 hover:bg-violet-50 dark:hover:bg-slate-800 transition"
+        >
+          ✨ แก้ไขโปรไฟล์ / เป้าหมาย
+        </button>
+      </div>
+    </aside>
+
+    <!-- พื้นที่เนื้อหาหลัก (Main Content) -->
+    <main id="app-main" class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+      <!-- Breadcrumb และปุ่มย้อนกลับ -->
+      <div id="breadcrumb-bar" class="no-print flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <div class="flex items-center gap-1.5" id="breadcrumb-trail">
+          <button type="button" onclick="navigateTo('home')" class="hover:text-violet-600 dark:hover:text-violet-400 font-medium">หน้าแรก</button>
+        </div>
+        <button
+          id="btn-back-page"
+          type="button"
+          onclick="goBackHistory()"
+          class="hidden items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-violet-400 text-slate-700 dark:text-slate-200 font-medium transition"
+        >
+          <span>←</span>
+          <span>ย้อนกลับ</span>
+        </button>
+      </div>
+
+      <!-- ══════════════════════════════════════════════ -->
+      <!-- VIEW 1: หน้าแรก (LANDING / HOME)              -->
+      <!-- ══════════════════════════════════════════════ -->
+      <section id="view-home" class="space-y-8">
+
+        <!-- Hero Section -->
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 via-violet-600 to-indigo-800 text-white p-6 sm:p-10 shadow-xl shadow-violet-600/15">
+          <!-- ตกแต่งวงกลมแสง -->
+          <div class="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-400/20 blur-2xl"></div>
+          <div class="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-sky-300/20 blur-2xl"></div>
+
+          <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-8 space-y-4">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold border border-white/20">
+                <span>🪜</span>
+                <span data-i18n="hero_badge">แพลตฟอร์มการเรียนรู้ตลอดชีวิต • ฟรี • ทำงานออฟไลน์ได้</span>
+              </div>
+
+              <h1 class="font-display text-2xl sm:text-4xl lg:text-5xl font-bold leading-tight">
+                LearnLadder <span class="text-amber-300">บันไดการเรียนรู้</span><br class="hidden sm:inline" /> ที่เติบโตไปพร้อมกับคุณทุกช่วงวัย
+              </h1>
+
+              <p class="text-sm sm:text-base text-blue-50/95 max-w-2xl leading-relaxed">
+                รวมเส้นทางการเรียนรู้ เครื่องมือ เกม แบบฝึกหัด และคู่มือสำหรับผู้ปกครองและครู ตั้งแต่เด็กปฐมวัย 0–3 ปี อนุบาล ประถม มัธยม ปริญญาตรี โท เอก ไปจนถึงผู้เรียนทั่วไปและผู้สูงอายุ แก้ปัญหาความไม่รู้ว่าจะเริ่มหรือเรียนอะไรต่อในที่เดียว
+              </p>
+
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onclick="scrollToLevels()"
+                  class="px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-bold text-sm sm:text-base shadow-lg shadow-amber-500/25 transition transform hover:-translate-y-0.5"
+                >
+                  🚀 เริ่มเรียนเลย
+                </button>
+                <button
+                  type="button"
+                  onclick="scrollToRecommender()"
+                  class="px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white font-semibold text-sm sm:text-base border border-white/25 transition"
+                >
+                  🧭 ทำแบบทดสอบแนะนำเส้นทาง
+                </button>
+                <button
+                  type="button"
+                  onclick="navigateTo('dashboard')"
+                  class="px-4 py-3 rounded-2xl bg-slate-950/25 hover:bg-slate-950/40 text-white font-medium text-sm border border-white/15 transition"
+                >
+                  📊 แดชบอร์ดของฉัน
+                </button>
+              </div>
+            </div>
+
+            <!-- การ์ดสรุปสถานะด่วนใน Hero -->
+            <div class="lg:col-span-4 bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/20 space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-amber-200">สถานะการเรียนของคุณ</span>
+                <span id="hero-streak-pill" class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 text-xs font-bold">
+                  🔥 0 วันติดต่อกัน
+                </span>
+              </div>
+              <div>
+                <div id="hero-greeting" class="font-display font-bold text-lg">สวัสดี, ผู้เรียนคนเก่ง!</div>
+                <p id="hero-target-text" class="text-xs text-blue-100/90 mt-0.5">เป้าหมาย: พัฒนาทักษะอย่างต่อเนื่องทุกสัปดาห์</p>
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs font-medium">
+                  <span>ระดับเลเวลปัจจุบัน: <strong id="hero-level-label">Lv.1</strong></span>
+                  <span id="hero-xp-progress-text">0 / 100 XP</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-black/25 overflow-hidden">
+                  <div id="hero-xp-bar" class="h-full bg-gradient-to-r from-amber-300 to-emerald-300 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onclick="simulateStudySession(15, 25, 'เช็กอินการเรียนรู้ประจำวัน')"
+                class="w-full py-2.5 px-4 rounded-xl bg-white text-violet-700 hover:bg-amber-50 font-bold text-xs sm:text-sm shadow transition flex items-center justify-center gap-2"
+              >
+                <span>✅</span>
+                <span>บันทึกเรียนวันนี้ (+25 XP)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- สถิติการใช้งานของผู้ใช้ (4 การ์ดหลัก) -->
+        <section aria-label="สถิติการใช้งานของผู้ใช้">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="ll-card bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Streak ติดต่อกัน</span>
+                <span class="text-xl" aria-hidden="true">🔥</span>
+              </div>
+              <div id="stat-streak" class="mt-2 font-display text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400">0 วัน</div>
+              <p class="text-[11px] text-slate-400 mt-1">รักษาการเรียนต่อเนื่องทุกวัน</p>
+            </div>
+
+            <div class="ll-card bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">ชั่วโมงเรียนสะสม</span>
+                <span class="text-xl" aria-hidden="true">⏱️</span>
+              </div>
+              <div id="stat-hours" class="mt-2 font-display text-2xl sm:text-3xl font-bold text-blue-600 dark:text-blue-400">0.0 ชม.</div>
+              <p class="text-[11px] text-slate-400 mt-1">คำนวณจากเวลาที่บันทึกจริง</p>
+            </div>
+
+            <div class="ll-card bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">คะแนนรวม / XP</span>
+                <span class="text-xl" aria-hidden="true">⭐</span>
+              </div>
+              <div id="stat-score" class="mt-2 font-display text-2xl sm:text-3xl font-bold text-violet-600 dark:text-violet-400">0 คะแนน</div>
+              <p class="text-[11px] text-slate-400 mt-1">สะสมจากกิจกรรมและแบบฝึกหัด</p>
+            </div>
+
+            <div class="ll-card bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">เหรียญรางวัล (Badges)</span>
+                <span class="text-xl" aria-hidden="true">🏅</span>
+              </div>
+              <div id="stat-badges" class="mt-2 font-display text-2xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400">0 / 6</div>
+              <p class="text-[11px] text-slate-400 mt-1">ปลดล็อกได้จากการทำภารกิจ</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- เลือกระดับของตัวเอง (การ์ด 9 ระดับตามรายละเอียดในระบบ) -->
+        <section id="levels-section" aria-labelledby="levels-heading" class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">LEARNING STAIRCASE</span>
+              <h2 id="levels-heading" class="font-display text-xl sm:text-2xl font-bold">
+                เลือกระดับการเรียนรู้ของคุณ (9 ขั้นบันได)
+              </h2>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              กดเลือกการ์ดเพื่อเข้าสู่พื้นที่การเรียนรู้เฉพาะระดับ
+            </p>
+          </div>
+
+          <div id="levels-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            <!-- การ์ดทั้ง 9 ระดับถูกสร้างด้วย JavaScript -->
+          </div>
+        </section>
+
+        <!-- แบบทดสอบสั้นๆ แนะนำเส้นทางการเรียนที่เหมาะกับฉัน -->
+        <section id="recommender-section" aria-labelledby="recommender-heading" class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 mb-1">
+                SMART PATHFINDER
+              </span>
+              <h2 id="recommender-heading" class="font-display text-xl sm:text-2xl font-bold">
+                แบบทดสอบสั้นๆ แนะนำเส้นทางการเรียนที่เหมาะกับฉัน
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                ตอบ 4 คำถามสั้นๆ ระบบจะวิเคราะห์ระดับที่เหมาะสมและเป้าหมายการเรียนรู้ให้ทันที
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="resetRecommenderQuiz()"
+              class="self-start md:self-auto px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+            >
+              รีเซ็ตคำตอบ
+            </button>
+          </div>
+
+          <div id="recommender-questions" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- คำถามทั้ง 4 ข้อสร้างด้วย JavaScript -->
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <button
+              type="button"
+              onclick="calculateRecommendedPath()"
+              class="px-6 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-display font-bold text-sm shadow-md shadow-violet-500/20 transition"
+            >
+              🔍 วิเคราะห์เส้นทางที่เหมาะกับฉัน
+            </button>
+          </div>
+
+          <!-- กล่องแสดงผลลัพธ์คำแนะนำ -->
+          <div id="recommender-result" class="hidden rounded-2xl bg-gradient-to-r from-blue-50 via-violet-50 to-amber-50 dark:from-slate-800/90 dark:via-violet-950/40 dark:to-slate-800/90 border border-violet-200 dark:border-violet-800 p-5 space-y-3">
+            <!-- เติมข้อมูลด้วย JS -->
+          </div>
+        </section>
+
+      </section>
+
+      <!-- ══════════════════════════════════════════════ -->
+      <!-- VIEW 2: แดชบอร์ดส่วนตัว (PERSONAL DASHBOARD)    -->
+      <!-- ══════════════════════════════════════════════ -->
+      <section id="view-dashboard" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="font-display text-2xl sm:text-3xl font-bold">แดชบอร์ดส่วนตัว</h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              ติดตามความคืบหน้า เป้าหมายรายสัปดาห์ ปฏิทินการเรียน XP เลเวล และเหรียญรางวัล
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onclick="simulateStudySession(30, 50, 'เรียนครบเซสชัน 30 นาที')"
+              class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs sm:text-sm shadow transition"
+            >
+              + บันทึกเรียน 30 นาที (+50 XP)
+            </button>
+          </div>
+        </div>
+
+        <!-- แถบ XP & Level -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-violet-600 text-white flex flex-col items-center justify-center shadow-lg">
+                <span class="text-[10px] font-bold uppercase tracking-wider opacity-90">LEVEL</span>
+                <span id="dash-level-num" class="font-display text-2xl font-bold leading-none">1</span>
+              </div>
+              <div>
+                <h2 id="dash-rank-title" class="font-display text-lg sm:text-xl font-bold">นักสำรวจบันไดขั้นต้น</h2>
+                <p id="dash-xp-detail" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  สะสมแล้ว 0 XP • อีก 100 XP จะขึ้นเลเวลถัดไป
+                </p>
+              </div>
+            </div>
+            <div class="w-full md:w-72 space-y-1.5">
+              <div class="flex justify-between text-xs font-semibold">
+                <span>ความคืบหน้าเลเวล</span>
+                <span id="dash-xp-percent">0%</span>
+              </div>
+              <div class="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div id="dash-xp-bar" class="h-full bg-gradient-to-r from-blue-600 via-violet-600 to-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- กราฟความคืบหน้า + เป้าหมายรายสัปดาห์ -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- กราฟ Chart.js -->
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-display text-base sm:text-lg font-bold">กราฟเวลาเรียนและคะแนนรายสัปดาห์</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">แสดงนาทีเรียนและคะแนน XP ย้อนหลัง 7 วัน</p>
+              </div>
+              <span class="text-xs px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 font-semibold">7 วันล่าสุด</span>
+            </div>
+            <div class="h-60 sm:h-64 w-full">
+              <canvas id="weeklyProgressChart"></canvas>
+            </div>
+          </div>
+
+          <!-- เป้าหมายรายสัปดาห์ -->
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <h3 class="font-display text-base sm:text-lg font-bold">🎯 เป้าหมายรายสัปดาห์</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">กำหนดเป้าหมายนาทีเรียนต่อสัปดาห์และติ๊กเช็กภารกิจย่อย</p>
+
+              <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 space-y-2">
+                <div class="flex items-center justify-between text-xs font-bold">
+                  <span>เป้าหมายสัปดาห์นี้</span>
+                  <span id="weekly-goal-summary" class="text-violet-600 dark:text-violet-400">0 / 180 นาที</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                  <div id="weekly-goal-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div class="flex items-center gap-2 pt-1">
+                  <label for="weekly-goal-input" class="text-xs text-slate-500 dark:text-slate-400">ตั้งเป้า (นาที):</label>
+                  <input
+                    id="weekly-goal-input"
+                    type="number"
+                    min="30"
+                    max="3000"
+                    step="15"
+                    class="w-24 px-2.5 py-1 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                  />
+                  <button
+                    type="button"
+                    onclick="updateWeeklyGoalTarget()"
+                    class="px-3 py-1 text-xs font-semibold rounded-lg bg-slate-900 dark:bg-violet-600 text-white hover:opacity-90 transition"
+                  >
+                    บันทึกเป้า
+                  </button>
+                </div>
+              </div>
+
+              <!-- รายการภารกิจรายสัปดาห์แบบโต้ตอบ -->
+              <div id="weekly-tasks-list" class="space-y-2 pt-1">
+                <!-- สร้างด้วย JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ปฏิทินการเรียนประจำเดือน + Badge / รางวัล -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- ปฏิทินการเรียน -->
+          <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-display text-base sm:text-lg font-bold">📅 ปฏิทินการเรียน</h3>
+                <p id="calendar-month-label" class="text-xs text-slate-500 dark:text-slate-400"></p>
+              </div>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span> วันที่มีการเรียน
+              </span>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400 pb-1">
+              <div>อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div>ส</div>
+            </div>
+            <div id="study-calendar-grid" class="grid grid-cols-7 gap-1.5 text-center text-xs">
+              <!-- สร้างด้วย JS -->
+            </div>
+          </div>
+
+          <!-- Badge / รางวัล -->
+          <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <div>
+              <h3 class="font-display text-base sm:text-lg font-bold">🏅 เหรียญรางวัลและความสำเร็จ (Badges)</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">สะสมเหรียญรางวัลจากการทำกิจกรรม เรียนต่อเนื่อง และสำรวจแพลตฟอร์ม</p>
+            </div>
+            <div id="badges-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- สร้างด้วย JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════ -->
+      <!-- VIEW 3: หน้าเฉพาะแต่ละระดับ (LEVEL DETAIL)     -->
+      <!-- ══════════════════════════════════════════════ -->
+      <section id="view-level" class="hidden space-y-6">
+        <!-- แบนเนอร์หัวข้อระดับชั้น -->
+        <div id="level-hero-card" class="rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
+          <!-- เติมข้อมูลด้วย JS -->
+        </div>
+
+        <!-- เนื้อหาโครงสร้างและแผนการเรียนรู้ของระดับนั้น -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <h2 class="font-display text-lg font-bold">📌 โครงสร้างหัวข้อและเครื่องมือในระดับนี้</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              หัวข้อหลักที่ออกแบบตามบริบทผู้เรียนในระดับนี้ (รายละเอียดเกม แบบฝึกหัด และเครื่องมือเฉพาะระดับจะทยอยเปิดใช้งานครบถ้วนในขั้นถัดไป):
+            </p>
+            <div id="level-modules-list" class="space-y-2.5">
+              <!-- สร้างด้วย JS -->
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <h2 class="font-display text-lg font-bold">📝 โน้ตและแผนการเรียนเฉพาะระดับ</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              บันทึกเป้าหมายหรือสิ่งที่อยากทบทวนในระดับนี้ (บันทึกอัตโนมัติลงเครื่อง)
+            </p>
+            <textarea
+              id="level-note-textarea"
+              rows="5"
+              placeholder="พิมพ์โน้ต เป้าหมาย หรือรายการทบทวนสำหรับระดับนี้..."
+              class="w-full p-3.5 text-sm rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:border-violet-500 focus:outline-none"
+            ></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onclick="saveCurrentLevelNote()"
+                class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs sm:text-sm transition"
+              >
+                💾 บันทึกโน้ตระดับนี้
+              </button>
+              <button
+                type="button"
+                onclick="completeLevelStep()"
+                class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm transition"
+              >
+                🎉 ทำกิจกรรมระดับนี้สำเร็จ (+40 XP)
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════════════ -->
+      <!-- VIEW 4: ตั้งค่า / โปรไฟล์ / EXPORT-IMPORT     -->
+      <!-- ══════════════════════════════════════════════ -->
+      <section id="view-settings" class="hidden space-y-6">
+        <div>
+          <h1 class="font-display text-2xl sm:text-3xl font-bold">ตั้งค่า โปรไฟล์ และการจัดการข้อมูล</h1>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            ปรับแต่งข้อมูลส่วนตัว การแสดงผลเพื่อการเข้าถึง (Accessibility) สำรองหรือนำเข้าข้อมูล JSON และดูข้อมูลโครงการ
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- ฟอร์มโปรไฟล์และเป้าหมาย -->
+          <div class="lg:col-span-6 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <h2 class="font-display text-lg font-bold">👤 ข้อมูลโปรไฟล์ผู้เรียน</h2>
+            <form id="settings-profile-form" onsubmit="handleSettingsSave(event)" class="space-y-4">
+              <div>
+                <label for="settings-name" class="block text-xs font-semibold mb-1">ชื่อหรือชื่อเล่น</label>
+                <input id="settings-name" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:border-violet-500 focus:outline-none" />
+              </div>
+
+              <div>
+                <label for="settings-role" class="block text-xs font-semibold mb-1">บทบาท / กลุ่มผู้ใช้</label>
+                <select id="settings-role" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:border-violet-500 focus:outline-none">
+                  <option value="ผู้เรียน / นักเรียน / นักศึกษา">ผู้เรียน / นักเรียน / นักศึกษา</option>
+                  <option value="ผู้ปกครอง">ผู้ปกครอง</option>
+                  <option value="ครู / อาจารย์">ครู / อาจารย์</option>
+                  <option value="นักวิจัย / บุคลากรวิชาการ">นักวิจัย / บุคลากรวิชาการ</option>
+                  <option value="คนวัยทำงาน / ผู้เรียนทั่วไป">คนวัยทำงาน / ผู้เรียนทั่วไป</option>
+                  <option value="ผู้สูงอายุ">ผู้สูงอายุ</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="settings-level" class="block text-xs font-semibold mb-1">ระดับการเรียนรู้หลัก</label>
+                <select id="settings-level" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:border-violet-500 focus:outline-none">
+                  <!-- เติมตัวเลือก 9 ระดับด้วย JS -->
+                </select>
+              </div>
+
+              <div>
+                <label for="settings-goal" class="block text-xs font-semibold mb-1">เป้าหมายการเรียนรู้</label>
+                <input id="settings-goal" type="text" placeholder="เช่น เสริมพัฒนาการลูก, เตรียมสอบ TCAS, ทำวิทยานิพนธ์, เปลี่ยนสายงาน" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:border-violet-500 focus:outline-none" />
+              </div>
+
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition">
+                💾 บันทึกการเปลี่ยนแปลงโปรไฟล์
+              </button>
+            </form>
+          </div>
+
+          <!-- การตั้งค่าการเข้าถึง (Accessibility) + Export / Import JSON -->
+          <div class="lg:col-span-6 space-y-5">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+              <h2 class="font-display text-lg font-bold">♿ การเข้าถึงและการแสดงผล (Accessibility)</h2>
+
+              <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 cursor-pointer">
+                <div>
+                  <div class="text-sm font-semibold">โหมดอ่านง่ายสำหรับ Dyslexia</div>
+                  <div class="text-xs text-slate-500 dark:text-slate-400">เพิ่มระยะห่างตัวอักษรและบรรทัดด้วยฟอนต์โค้งมน</div>
+                </div>
+                <input id="toggle-dyslexia" type="checkbox" onchange="toggleDyslexiaMode(this.checked)" class="w-5 h-5 accent-violet-600 rounded" />
+              </label>
+
+              <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 cursor-pointer">
+                <div>
+                  <div class="text-sm font-semibold">โหมด Contrast สูง</div>
+                  <div class="text-xs text-slate-500 dark:text-slate-400">เพิ่มความคมชัดของสีตัดกันเพื่อการมองเห็นชัดเจนขึ้น</div>
+                </div>
+                <input id="toggle-contrast" type="checkbox" onchange="toggleHighContrastMode(this.checked)" class="w-5 h-5 accent-violet-600 rounded" />
+              </label>
+
+              <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+                <div>
+                  <div class="text-sm font-semibold">ขนาดตัวอักษรปัจจุบัน</div>
+                  <div id="font-scale-indicator" class="text-xs text-slate-500 dark:text-slate-400">100% (มาตรฐาน)</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="adjustFontSize(-0.08)" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">A-</button>
+                  <button type="button" onclick="resetFontSize()" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">A</button>
+                  <button type="button" onclick="adjustFontSize(0.08)" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">A+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- สำรองและนำเข้าข้อมูล JSON -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+              <h2 class="font-display text-lg font-bold">📦 สำรองและนำเข้าข้อมูล (Export / Import JSON)</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                ข้อมูลทั้งหมดถูกเก็บในเบราว์เซอร์ของคุณ (<code class="text-violet-600 dark:text-violet-400">localStorage</code>) คุณสามารถดาวน์โหลดเก็บไว้หรือย้ายไปเปิดบนอุปกรณ์อื่นได้
+              </p>
+
+              <div class="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onclick="exportUserDataJSON()"
+                  class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm transition"
+                >
+                  ⬇️ Export ข้อมูลเป็น JSON
+                </button>
+
+                <label class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm cursor-pointer transition">
+                  ⬆️ Import ไฟล์ JSON
+                  <input type="file" accept=".json,application/json" onchange="importUserDataJSON(event)" class="hidden" />
+                </label>
+
+                <button
+                  type="button"
+                  onclick="confirmResetAllData()"
+                  class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:hover:bg-rose-950 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-semibold text-xs sm:text-sm transition"
+                >
+                  🗑️ ล้างข้อมูลทั้งหมด
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- เกี่ยวกับโครงการ LearnLadder -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
+          <h2 class="font-display text-lg font-bold">ℹ️ เกี่ยวกับโครงการ LearnLadder – บันไดการเรียนรู้ตลอดชีวิต</h2>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            <strong>LearnLadder</strong> พัฒนาขึ้นเพื่อลดความเหลื่อมล้ำทางการศึกษาและรวมเครื่องมือ เส้นทางการเรียนรู้ กิจกรรม และแบบฝึกหัดตั้งแต่ปฐมวัย 0–3 ปี อนุบาล ประถม มัธยมศึกษาตอนต้น-ปลาย ปริญญาตรี-โท-เอก ไปจนถึงผู้เรียนทั่วไปและผู้สูงอายุ โดยอิงแนวทางหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พ.ศ. 2551 ของไทยและทักษะการเรียนรู้ตลอดชีวิต พร้อมรองรับการใช้งานแบบออฟไลน์และเก็บข้อมูลส่วนตัวไว้ในเครื่องของผู้ใช้เอง
+          </p>
+          <div class="flex flex-wrap gap-2 pt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800">สถานะปัจจุบัน: ขั้นที่ 1 (โครงสร้างหลัก + หน้าแรก + Onboarding + แดชบอร์ด + localStorage + IndexedDB)</span>
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800">LocalStorage Key: <code id="storage-key-label"></code></span>
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800">IndexedDB: <code id="idb-status-label">กำลังเชื่อมต่อ...</code></span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="no-print mt-12 border-t border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 py-6 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span><strong>LearnLadder</strong> – บันไดการเรียนรู้ตลอดชีวิต • ข้อมูลเก็บในเครื่องของคุณ (Offline-Ready)</span>
+      <span>ออกแบบเพื่อผู้เรียน ผู้ปกครอง ครู และผู้สนใจเรียนรู้ทุกช่วงวัย</span>
+    </div>
+  </footer>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!-- MODAL 1: ONBOARDING 3 ขั้นตอน (เข้าใช้งานครั้งแรก) -->
+  <!-- ══════════════════════════════════════════════ -->
+  <div id="onboarding-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-6">
+
+      <!-- แถบแสดงขั้นตอน 1 / 2 / 3 -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-1.5">
+          <span id="ob-dot-1" class="h-2 w-8 rounded-full bg-violet-600 transition-all"></span>
+          <span id="ob-dot-2" class="h-2 w-8 rounded-full bg-slate-200 dark:bg-slate-700 transition-all"></span>
+          <span id="ob-dot-3" class="h-2 w-8 rounded-full bg-slate-200 dark:bg-slate-700 transition-all"></span>
+        </div>
+        <span id="ob-step-label" class="text-xs font-bold text-violet-600 dark:text-violet-400">ขั้นตอนที่ 1 จาก 3</span>
+      </div>
+
+      <!-- ขั้นตอนที่ 1: ชื่อและบทบาท -->
+      <div id="ob-step-1" class="space-y-4">
+        <div>
+          <span class="text-2xl">👋</span>
+          <h2 id="onboarding-title" class="font-display text-xl sm:text-2xl font-bold mt-1">ยินดีต้อนรับสู่ LearnLadder</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            เริ่มต้นตั้งค่าโปรไฟล์สั้นๆ เพื่อให้ระบบปรับประสบการณ์ให้เหมาะกับคุณ
+          </p>
+        </div>
+
+        <div>
+          <label for="ob-name-input" class="block text-xs font-bold mb-1.5">คุณชื่ออะไรครับ/คะ?</label>
+          <input
+            id="ob-name-input"
+            type="text"
+            placeholder="เช่น น้องมีนา, พี่ต้นกล้า, คุณแม่แอน, ครูสมชาย"
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:border-violet-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="ob-role-select" class="block text-xs font-bold mb-1.5">บทบาทของคุณ</label>
+          <select
+            id="ob-role-select"
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:border-violet-500 focus:outline-none"
+          >
+            <option value="ผู้เรียน / นักเรียน / นักศึกษา">ผู้เรียน / นักเรียน / นักศึกษา</option>
+            <option value="ผู้ปกครอง">ผู้ปกครอง</option>
+            <option value="ครู / อาจารย์">ครู / อาจารย์</option>
+            <option value="นักวิจัย / บุคลากรวิชาการ">นักวิจัย / บุคลากรวิชาการ</option>
+            <option value="คนวัยทำงาน / ผู้เรียนทั่วไป">คนวัยทำงาน / ผู้เรียนทั่วไป</option>
+            <option value="ผู้สูงอายุ">ผู้สูงอายุ</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ขั้นตอนที่ 2: เลือกระดับการเรียนรู้ -->
+      <div id="ob-step-2" class="hidden space-y-4">
+        <div>
+          <span class="text-2xl">🪜</span>
+          <h2 class="font-display text-xl sm:text-2xl font-bold mt-1">เลือกระดับที่คุณสนใจ</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            สามารถเปลี่ยนระดับหรือเข้าดูระดับอื่นๆ ได้ตลอดเวลา
+          </p>
+        </div>
+
+        <div id="ob-level-choices" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1">
+          <!-- สร้างตัวเลือก 9 ระดับด้วย JS -->
+        </div>
+      </div>
+
+      <!-- ขั้นตอนที่ 3: เป้าหมายการเรียนรู้ -->
+      <div id="ob-step-3" class="hidden space-y-4">
+        <div>
+          <span class="text-2xl">🎯</span>
+          <h2 class="font-display text-xl sm:text-2xl font-bold mt-1">เป้าหมายการเรียนรู้ของคุณคืออะไร?</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            เลือกเป้าหมายสำเร็จรูปหรือพิมพ์เป้าหมายของคุณเองได้เลย
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="setOnboardingGoalPreset('เสริมพัฒนาการและเตรียมความพร้อมเด็ก')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-violet-100 dark:hover:bg-violet-900/50 transition">เสริมพัฒนาการเด็ก</button>
+          <button type="button" onclick="setOnboardingGoalPreset('เก่งวิชาหลักและทำคะแนนสอบได้ดี')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-violet-100 dark:hover:bg-violet-900/50 transition">เก่งวิชาหลัก &amp; สอบ</button>
+          <button type="button" onclick="setOnboardingGoalPreset('เตรียมสอบ TCAS / เข้ามหาวิทยาลัย')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-violet-100 dark:hover:bg-violet-900/50 transition">เตรียมสอบ TCAS</button>
+          <button type="button" onclick="setOnboardingGoalPreset('บริหารการเรียนและงานวิจัยอย่างเป็นระบบ')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-violet-100 dark:hover:bg-violet-900/50 transition">การเรียน &amp; งานวิจัย</button>
+          <button type="button" onclick="setOnboardingGoalPreset('เพิ่มทักษะอาชีพ ดิจิทัล และการใช้ชีวิต')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-violet-100 dark:hover:bg-violet-900/50 transition">ทักษะอาชีพ &amp; ชีวิต</button>
+        </div>
+
+        <div>
+          <label for="ob-goal-input" class="block text-xs font-bold mb-1.5">เป้าหมายหลัก</label>
+          <input
+            id="ob-goal-input"
+            type="text"
+            placeholder="พิมพ์เป้าหมายของคุณ..."
+            class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:border-violet-500 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <!-- ปุ่มนำทาง Onboarding -->
+      <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+        <button
+          id="ob-btn-prev"
+          type="button"
+          onclick="prevOnboardingStep()"
+          class="invisible px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+        >
+          ← ก่อนหน้า
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="skipOnboarding()"
+            class="px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
+          >
+            ข้ามไปก่อน
+          </button>
+          <button
+            id="ob-btn-next"
+            type="button"
+            onclick="nextOnboardingStep()"
+            class="px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-display font-bold text-xs sm:text-sm shadow transition"
+          >
+            ถัดไป →
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!-- MODAL 2: กล่องยืนยัน / แจ้งเตือนในระบบ (แทน alert/confirm) -->
+  <!-- ══════════════════════════════════════════════ -->
+  <div id="custom-confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+      <h3 id="confirm-modal-title" class="font-display text-lg font-bold">ยืนยันการทำรายการ</h3>
+      <p id="confirm-modal-message" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="confirm-modal-cancel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          ยกเลิก
+        </button>
+        <button id="confirm-modal-ok" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition">
+          ยืนยัน
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container มุมขวาล่าง -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-xs w-full pointer-events-none" aria-live="polite"></div>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- JAVASCRIPT: โครงสร้างหลัก, LocalStorage, กราฟ, Onboarding, UI -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <script>
+    /* =========================================================================
+     * 1. ค่าคงที่และข้อมูลตั้งต้นของระบบ (Constants & Master Data)
+     * ========================================================================= */
+    const STORAGE_KEY = 'LearnLadder_v1_State';
+    const IDB_NAME = 'LearnLadder_v1_IDB';
+    const IDB_STORE_NAME = 'app_state_store';
+    const IDB_RECORD_KEY = 'current_user_state';
+
+    // ข้อมูล 9 ระดับการเรียนรู้ตามโครงสร้างโครงการ
+    const LEARNING_LEVELS = [
+      {
+        id: 'preschool-0-3',
+        step: 1,
+        emoji: '🍼',
+        titleTh: 'ปฐมวัย (0–3 ปี)',
+        titleEn: 'Early Childhood (0–3 yrs)',
+        audienceTh: 'โซนสำหรับผู้ปกครอง',
+        audienceEn: 'For Parents & Caregivers',
+        descTh: 'เช็คลิสต์พัฒนาการ 4 ด้าน กิจกรรมเล่นเสริมทักษะ 40+ รายการ นิทาน/เพลง ติดตามการนอน-กินนม และคู่มือโภชนาการ',
+        descEn: '4-domain milestones, 40+ play activities, rhymes, sleep/feeding tracker & nutrition guide.',
+        gradient: 'from-pink-500 to-rose-500',
+        badgeBg: 'bg-pink-50 text-pink-700 dark:bg-pink-950/70 dark:text-pink-300',
+        modules: [
+          'เช็คลิสต์พัฒนาการ 4 ด้าน (กล้ามเนื้อ ภาษา สังคม-อารมณ์ สติปัญญา) แยกช่วงอายุ',
+          'คลังกิจกรรมเล่นเสริมพัฒนาการ 40+ กิจกรรม พร้อมตัวกรองและรายการโปรด',
+          'ตัวสุ่ม "กิจกรรมวันนี้" และคลังเพลง/นิทาน/คำคล้องจอง',
+          'ตัวติดตามการนอน / กินนม / พัฒนาการ พร้อมกราฟและคู่มือจัดสภาพแวดล้อม'
+        ],
+        nextStage: 'ขั้นที่ 2'
+      },
+      {
+        id: 'kindergarten',
+        step: 2,
+        emoji: '🧸',
+        titleTh: 'อนุบาล (3–6 ปี)',
+        titleEn: 'Kindergarten (3–6 yrs)',
+        audienceTh: 'โซนเด็กเล่นเอง + โหมดผู้ปกครอง',
+        audienceEn: 'Kids Play Zone + PIN Guard',
+        descTh: 'เกมเรียนรู้ 8 เกม (ก-ฮ สระ-วรรณยุกต์ ABC นับเลข จับคู่ รูปทรง สัตว์ ระบายสี) พร้อมเสียงอ่าน สะสมดาว และตั้งเวลาหน้าจอ',
+        descEn: '8 interactive games with voice synthesis, stars, unlockable mascots & screen timer.',
+        gradient: 'from-amber-400 to-orange-500',
+        badgeBg: 'bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
+        modules: [
+          'เกม ก-ฮ, สระ-วรรณยุกต์ไทยเบื้องต้น, ABC และนับเลข 1–20 แบบลากวาง',
+          'เกมจับคู่ความจำ, จับคู่สี/รูปทรง, เสียงสัตว์ และแคนวาสระบายสีบันทึกรูปได้',
+          'ระบบสะสมดาว ปลดล็อกตัวละคร และจำกัดเวลาหน้าจออัตโนมัติ',
+          'โหมดผู้ปกครองล็อกด้วย PIN เพื่อดูรายงานการเล่นของเด็ก'
+        ],
+        nextStage: 'ขั้นที่ 2'
+      },
+      {
+        id: 'primary',
+        step: 3,
+        emoji: '🎒',
+        titleTh: 'ประถมศึกษา (ป.1–ป.6)',
+        titleEn: 'Primary School (Grades 1–6)',
+        audienceTh: 'หลักสูตรแกนกลางฯ 8 กลุ่มสาระ',
+        audienceEn: 'Core Curriculum (8 Subjects)',
+        descTh: 'สร้างโจทย์คณิตอัตโนมัติ เกมสูตรคูณ ฝึกอ่านภาษาไทย/อังกฤษ วิทย์อินเทอร์แอคทีฟ ธนาคารข้อสอบ Flashcards และ XP/Leaderboard',
+        descEn: 'Auto math generator, times-table game, reading practice, interactive science & 15+ question bank.',
+        gradient: 'from-emerald-500 to-teal-600',
+        badgeBg: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
+        modules: [
+          'เลือกชั้น ป.1–ป.6 และ 8 วิชา พร้อมตัวสร้างโจทย์คณิตศาสตร์และวิธีคิด',
+          'เกมท่องสูตรคูณจับเวลา และแบบฝึกอ่านไทย-อังกฤษพร้อมเสียงอ่าน',
+          'บทเรียนวิทยาศาสตร์อินเทอร์แอคทีฟ (วัฏจักรน้ำ ระบบสุริยะ ห่วงโซ่อาหาร ร่างกาย)',
+          'ธนาคารข้อสอบ (15+ ข้อ/วิชา/ช่วงชั้น) Flashcards และระบบจัดอันดับในเครื่อง'
+        ],
+        nextStage: 'ขั้นที่ 2'
+      },
+      {
+        id: 'lower-secondary',
+        step: 4,
+        emoji: '📐',
+        titleTh: 'มัธยมต้น (ม.1–ม.3)',
+        titleEn: 'Lower Secondary (Grades 7–9)',
+        audienceTh: 'ปูพื้นฐานวิทย์-คณิต-ภาษา & แนะแนว',
+        audienceEn: 'Foundations & High School Track Guide',
+        descTh: 'สรุปและแบบฝึกหัด ม.1–ม.3 วาดกราฟสมการเส้นตรง/พาราโบลา Mind Map ลากวาง Pomodoro ทดสอบความถนัดเลือกสาย ม.ปลาย และข้อสอบจำลอง',
+        descEn: 'Equation/graph plotter, draggable Mind Map, Pomodoro, track aptitude test & mock exams.',
+        gradient: 'from-blue-500 to-cyan-600',
+        badgeBg: 'bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300',
+        modules: [
+          'บทสรุปและแบบฝึกหัดคณิตศาสตร์ (พีชคณิต เรขาคณิต สถิติ) วิทย์ ภาษา สังคม',
+          'เครื่องคิดเลขสมการและกราฟเส้นตรง/พาราโบลา + แผนที่ความคิด (Mind Map)',
+          'Pomodoro Timer ตารางอ่านหนังสือ และแบบทดสอบความถนัดเลือกสาย ม.ปลาย',
+          'ข้อสอบจำลองจับเวลาพร้อมวิเคราะห์จุดอ่อนรายหัวข้อ'
+        ],
+        nextStage: 'ขั้นที่ 3'
+      },
+      {
+        id: 'upper-secondary',
+        step: 5,
+        emoji: '🎓',
+        titleTh: 'มัธยมปลาย (ม.4–ม.6)',
+        titleEn: 'Upper Secondary (Grades 10–12)',
+        audienceTh: 'เตรียม TCAS, A-Level, TGAT/TPAT & Portfolio',
+        audienceEn: 'TCAS Prep, Mock Tests & Portfolio',
+        descTh: 'เจาะลึกสายการเรียนและ TCAS รอบ 1–4 คำนวณคะแนน เปรียบเทียบคณะ ข้อสอบจำลอง A-Level/TGAT/TPAT คำนวณเคมี-ฟิสิกส์ และสร้าง Portfolio PDF',
+        descEn: 'TCAS rounds 1–4 calculator, program comparison, TGAT/TPAT/A-Level mocks, chem/phys tools & PDF Portfolio.',
+        gradient: 'from-indigo-600 to-violet-600',
+        badgeBg: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
+        modules: [
+          'เส้นทางสายการเรียนและตัวช่วยเตรียม TCAS รอบ 1–4 คำนวณคะแนนและเปรียบเทียบคณะ',
+          'ข้อสอบจำลอง A-Level / TGAT / TPAT จับเวลาจริงพร้อมเฉลยอธิบาย',
+          'เครื่องคำนวณเคมี (ตารางธาตุ/มวลโมล) ฟิสิกส์ และคณิตศาสตร์ขั้นสูง',
+          'ตัวสร้าง Portfolio ส่งออก PDF (พิมพ์ได้) และเครื่องมือค้นหาอาชีพ/คณะ'
+        ],
+        nextStage: 'ขั้นที่ 3'
+      },
+      {
+        id: 'bachelor',
+        step: 6,
+        emoji: '🏛️',
+        titleTh: 'ปริญญาตรี',
+        titleEn: 'Bachelor’s Degree',
+        audienceTh: 'GPA, ตารางเรียน, อ้างอิง, Cornell Notes & ฝึกงาน',
+        audienceEn: 'GPA, Kanban, Citations, SM-2 & Career Prep',
+        descTh: 'คำนวณ GPA/GPAX และเกรดเป้าหมาย ตารางเรียน-สอบ Kanban จัดการงาน สร้างบรรณานุกรม APA 7/MLA/Chicago/Vancouver Cornell Notes และ SM-2 Flashcards',
+        descEn: 'GPA/target calculator, schedule, Kanban, APA 7/MLA/Chicago/Vancouver generator, Cornell notes & SM-2.',
+        gradient: 'from-violet-600 to-purple-700',
+        badgeBg: 'bg-violet-50 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300',
+        modules: [
+          'คำนวณ GPA/GPAX กราฟแนวโน้ม ตารางเรียน-สอบ และ Kanban Board (To do / Doing / Done)',
+          'ตัวสร้างการอ้างอิง APA 7, MLA, Chicago, Vancouver คัดลอกได้ทันที',
+          'Cornell Notes บันทึกอัตโนมัติ และ Flashcard แบบ Spaced Repetition (SM-2)',
+          'เช็คลิสต์ฝึกงาน/สหกิจ แม่แบบ Resume/CV และคู่มือสุขภาพจิตนักศึกษา'
+        ],
+        nextStage: 'ขั้นที่ 4'
+      },
+      {
+        id: 'master',
+        step: 7,
+        emoji: '📑',
+        titleTh: 'ปริญญาโท',
+        titleEn: 'Master’s Degree',
+        audienceTh: 'วางแผนวิทยานิพนธ์, Literature Matrix & สถิติวิจัย',
+        audienceEn: 'Thesis Gantt, Proposal, Literature Matrix & Stats',
+        descTh: 'Gantt Chart วิทยานิพนธ์ สร้างเค้าโครงวิจัย ตาราง Literature Review Matrix ตัวช่วยเลือกสถิติ คำนวณขนาดตัวอย่าง และคำนวณ mean/SD/t-test/correlation',
+        descEn: 'Editable thesis Gantt, Proposal builder, Literature Matrix, stats selector, sample size & basic stats.',
+        gradient: 'from-fuchsia-600 to-pink-600',
+        badgeBg: 'bg-fuchsia-50 text-fuchsia-700 dark:bg-fuchsia-950/70 dark:text-fuchsia-300',
+        modules: [
+          'วางแผนวิทยานิพนธ์/สารนิพนธ์ด้วย Gantt Chart แก้ไขได้ และแม่แบบเค้าโครงงานวิจัย',
+          'ตาราง Literature Review Matrix ค้นหา/กรองได้ และแนวทางจริยธรรมวิจัย',
+          'ตัวช่วยเลือกสถิติที่เหมาะสม (Decision Tree) และคำนวณขนาดตัวอย่าง (Yamane / Cohen)',
+          'เครื่องคำนวณสถิติพื้นฐาน (Mean, SD, t-test, Correlation) และตัวจัดการบรรณานุกรม'
+        ],
+        nextStage: 'ขั้นที่ 4'
+      },
+      {
+        id: 'doctorate',
+        step: 8,
+        emoji: '🔬',
+        titleTh: 'ปริญญาเอก (Ph.D.)',
+        titleEn: 'Doctoral Degree (Ph.D.)',
+        audienceTh: 'เส้นทาง Ph.D., ตีพิมพ์วารสาร, ทุนวิจัย & สอบปากเปล่า',
+        audienceEn: 'PhD Roadmap, Publications, Grants & Viva Prep',
+        descTh: 'แผนที่เส้นทาง Ph.D. ติดตามสถานะการตีพิมพ์วารสาร เปรียบเทียบ Quartile/IF ติดตามทุนวิจัย Work-Life Balance Reading/Research Log และซ้อมสอบปากเปล่า',
+        descEn: 'PhD milestones, publication tracker, journal comparison, grant tracker, research log & oral defense prep.',
+        gradient: 'from-slate-700 via-indigo-900 to-violet-900',
+        badgeBg: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
+        modules: [
+          'แผนที่เส้นทาง Ph.D. ตั้งแต่ Coursework ถึง Defense พร้อมเช็คลิสต์ความคืบหน้า',
+          'ติดตามการตีพิมพ์วารสารและเปรียบเทียบ Quartile / Impact Factor / Scopus / WoS / TCI',
+          'ติดตามทุนการศึกษาและทุนวิจัย พร้อมตัวช่วยดูแล Work-Life Balance',
+          'Reading List, Research Log รายวัน คลังคำถามซ้อมสอบปากเปล่า และคู่มือ Grant / Networking'
+        ],
+        nextStage: 'ขั้นที่ 4'
+      },
+      {
+        id: 'lifelong-general',
+        step: 9,
+        emoji: '🌱',
+        titleTh: 'ผู้เรียนทั่วไป (นอกระบบ / วัยทำงาน / ผู้สูงอายุ)',
+        titleEn: 'Lifelong & General Learners',
+        audienceTh: 'ทักษะอาชีพ, การเงิน, กศน./เทียบโอน & ผู้สูงอายุ',
+        audienceEn: 'Career Skills, Finance, Equivalency & Seniors',
+        descTh: 'Skill Roadmap ตามเป้าหมาย อาชีพใหม่ ดิจิทัล การเงิน ประเมินทักษะ Radar โซนผู้สูงวัยตัวโตกันมิจฉาชีพ เส้นทางเทียบโอน/กศน. และ Habit Tracker',
+        descEn: 'Interactive skill roadmaps, self-assessment radar, digital/financial literacy, senior zone & equivalency paths.',
+        gradient: 'from-teal-500 via-cyan-600 to-blue-600',
+        badgeBg: 'bg-teal-50 text-teal-700 dark:bg-teal-950/70 dark:text-teal-300',
+        modules: [
+          'Skill Roadmap แบบ Interactive (เขียนโปรแกรม ตัดต่อ การตลาด ภาษา การเงินส่วนบุคคล)',
+          'แบบประเมินทักษะตนเองพร้อมกราฟ Radar และความรู้พื้นฐาน (รู้เท่าทันสื่อ ความปลอดภัยออนไลน์)',
+          'โซนผู้สูงวัย ฟอนต์ใหญ่ ใช้งานง่าย สอนใช้สมาร์ทโฟน/แอปธนาคาร/ป้องกันการหลอกลวง',
+          'เส้นทางเทียบโอน/กศน./เรียนต่อวุฒิ และ Habit Tracker สร้างนิสัยการเรียนรู้'
+        ],
+        nextStage: 'ขั้นที่ 5'
+      }
+    ];
+
+    // รายการ Badge ทั้ง 6 เหรียญ
+    const BADGE_DEFINITIONS = [
+      { id: 'first_step', icon: '🌟', name: 'ก้าวแรกบนบันได', desc: 'ตั้งค่าโปรไฟล์หรือบันทึกการเรียนครั้งแรก', check: (s) => s.stats.totalSessions >= 1 || s.profile.onboardingCompleted },
+      { id: 'xp_100', icon: '⚡', name: 'ประกายไฟแห่งการเรียนรู้', desc: 'สะสมคะแนน XP ครบ 100 คะแนน', check: (s) => s.stats.xp >= 100 },
+      { id: 'streak_3', icon: '🔥', name: 'สม่ำเสมอ 3 วันติด', desc: 'มีสถิติเรียนต่อเนื่อง 3 วันขึ้นไป', check: (s) => s.stats.streak >= 3 },
+      { id: 'hour_1', icon: '⏱️', name: 'นักทุ่มเท 1 ชั่วโมง', desc: 'สะสมเวลาเรียนรวมอย่างน้อย 60 นาที', check: (s) => s.stats.totalMinutes >= 60 },
+      { id: 'explorer_3', icon: '🧭', name: 'นักสำรวจ 3 ระดับ', desc: 'เข้าชมหน้าของระดับชั้นต่างๆ อย่างน้อย 3 ระดับ', check: (s) => (s.visitedLevels || []).length >= 3 },
+      { id: 'xp_300', icon: '🏆', name: 'ผู้พิชิตยอดบันได', desc: 'สะสมคะแนน XP ครบ 300 คะแนน', check: (s) => s.stats.xp >= 300 }
+    ];
+
+    // คำถาม 4 ข้อสำหรับแบบทดสอบแนะนำเส้นทางการเรียน
+    const RECOMMENDER_QUESTIONS = [
+      {
+        id: 'q1',
+        question: '1. คุณใช้งานแพลตฟอร์มนี้เพื่อใครเป็นหลัก?',
+        options: [
+          { value: 'child_0_3', label: 'บุตรหลานวัย 0–3 ปี (ต้องการคู่มือและกิจกรรมเสริมพัฒนาการ)' },
+          { value: 'child_3_6', label: 'เด็กวัยอนุบาล 3–6 ปี (ต้องการเกมสนุกๆ มีเสียงอ่าน)' },
+          { value: 'school_k12', label: 'นักเรียนชั้น ป.1–ม.6 (เรียนตามหลักสูตร เตรียมสอบ หรือเลือกสาย)' },
+          { value: 'higher_adult', label: 'นักศึกษามหาวิทยาลัย / วัยทำงาน / ผู้เรียนทั่วไป / ผู้สูงอายุ' }
+        ]
+      },
+      {
+        id: 'q2',
+        question: '2. ตอนนี้คุณอยู่ในช่วงชั้นหรือสถานะใด?',
+        options: [
+          { value: 'pre_k', label: 'ปฐมวัย (0–3 ปี) หรือ อนุบาล (3–6 ปี)' },
+          { value: 'elem_mid', label: 'ประถมศึกษา (ป.1–ป.6) หรือ มัธยมต้น (ม.1–ม.3)' },
+          { value: 'high_uni', label: 'มัธยมปลาย (ม.4–ม.6) หรือ ปริญญาตรี' },
+          { value: 'grad_general', label: 'ปริญญาโท-เอก หรือ อยู่นอกระบบการศึกษา / ทำงานแล้ว' }
+        ]
+      },
+      {
+        id: 'q3',
+        question: '3. อุปสรรคหรือสิ่งที่คุณอยากแก้มากที่สุดตอนนี้คืออะไร?',
+        options: [
+          { value: 'parent_guide', label: 'ไม่รู้จะจัดกิจกรรมหรือดูพัฒนาการลูกอย่างไรให้เหมาะสม' },
+          { value: 'exam_skill', label: 'อยากฝึกทำโจทย์ ทบทวนบทเรียน หรือเตรียมสอบให้มั่นใจขึ้น' },
+          { value: 'research_org', label: 'งานเยอะ บริหารเวลา ตารางเรียน หรือทำวิจัย/วิทยานิพนธ์ไม่ทัน' },
+          { value: 'career_life', label: 'อยากอัปสกิลอาชีพ การเงิน เทคโนโลยี หรือเทียบโอนวุฒิ' }
+        ]
+      },
+      {
+        id: 'q4',
+        question: '4. รูปแบบการเรียนรู้ที่คุณชอบมากที่สุดคือแบบใด?',
+        options: [
+          { value: 'play_visual', label: 'เล่นเกม กิจกรรมลงมือทำ ภาพสีสันสดใส และเสียงเล่า' },
+          { value: 'practice_test', label: 'แบบฝึกหัด ข้อสอบจำลอง สรุปสั้นๆ และตัวคำนวณ' },
+          { value: 'structured_tool', label: 'ตารางวางแผน Kanban โน้ต ตารางบันทึก และเครื่องมือวิจัย' },
+          { value: 'step_roadmap', label: 'แผนที่ทักษะเป็นขั้นเป็นตอน เข้าใจง่าย ใช้ได้ในชีวิตจริง' }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+     * 2. สถานะของแอปพลิเคชันและการจัดการ LocalStorage (State & Persistence)
+     * ========================================================================= */
+    function getDefaultState() {
+      const todayStr = getTodayISO();
+      return {
+        profile: {
+          name: 'ผู้เรียนคนเก่ง',
+          role: 'ผู้เรียน / นักเรียน / นักศึกษา',
+          currentLevelId: 'primary',
+          goal: 'เรียนรู้และพัฒนาทักษะอย่างต่อเนื่องทุกวัน',
+          onboardingCompleted: false
+        },
+        preferences: {
+          lang: 'th', // 'th' | 'en'
+          darkMode: false,
+          fontScale: 1,
+          dyslexiaMode: false,
+          highContrast: false
+        },
+        stats: {
+          streak: 1,
+          lastActiveDate: todayStr,
+          totalMinutes: 15,
+          xp: 25,
+          totalScore: 25,
+          totalSessions: 1,
+          weeklyGoalMinutes: 180
+        },
+        visitedLevels: ['primary'],
+        levelNotes: {
+          primary: 'ทบทวนสูตรคูณแม่ 2–12 และฝึกทำโจทย์ปัญหาคณิตศาสตร์วันละ 10 ข้อ'
+        },
+        weeklyTasks: [
+          { id: 'wt1', title: 'เข้าใช้งานและอัปเดตโปรไฟล์ / เป้าหมาย', done: false, xp: 20 },
+          { id: 'wt2', title: 'สะสมเวลาเรียนให้ถึงเป้าหมายรายสัปดาห์', done: false, xp: 40 },
+          { id: 'wt3', title: 'สำรวจอย่างน้อย 2 ระดับการเรียนรู้บนบันได', done: false, xp: 30 }
+        ],
+        // เก็บประวัติ 7 วันล่าสุดและวันที่เข้าเรียนในเดือนปัจจุบัน
+        dailyLogs: {
+          [todayStr]: { minutes: 15, xp: 25 }
+        },
+        unlockedBadges: ['first_step']
+      };
+    }
+
+    let appState = loadState();
+    let currentView = 'home';
+    let currentLevelId = appState.profile.currentLevelId || 'primary';
+    let navigationHistory = ['home'];
+    let onboardingStep = 1;
+    let onboardingTempLevel = appState.profile.currentLevelId || 'primary';
+    let weeklyChartInstance = null;
+    let idbInstance = null;
+
+    /* =========================================================================
+     * 2A. ระบบฐานข้อมูล IndexedDB (IndexedDB Helper & Sync)
+     * ========================================================================= */
+    function openIndexedDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          reject(new Error('เบราว์เซอร์ไม่รองรับ IndexedDB'));
+          return;
+        }
+        if (idbInstance) {
+          resolve(idbInstance);
+          return;
+        }
+        try {
+          const request = indexedDB.open(IDB_NAME, 1);
+          request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE_NAME)) {
+              db.createObjectStore(IDB_STORE_NAME, { keyPath: 'id' });
+            }
+          };
+          request.onsuccess = (event) => {
+            idbInstance = event.target.result;
+            updateIDBStatusLabel('พร้อมใช้งาน (IndexedDB)');
+            resolve(idbInstance);
+          };
+          request.onerror = (event) => {
+            updateIDBStatusLabel('ใช้งานผ่าน localStorage');
+            reject(event.target.error || new Error('เปิด IndexedDB ไม่สำเร็จ'));
+          };
+        } catch (err) {
+          updateIDBStatusLabel('ใช้งานผ่าน localStorage');
+          reject(err);
+        }
+      });
+    }
+
+    function updateIDBStatusLabel(text) {
+      const el = document.getElementById('idb-status-label');
+      if (el) el.textContent = text;
+    }
+
+    async function saveToIndexedDB(stateObj) {
+      try {
+        const db = await openIndexedDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+          const store = tx.objectStore(IDB_STORE_NAME);
+          const payload = {
+            id: IDB_RECORD_KEY,
+            updatedAt: new Date().toISOString(),
+            state: JSON.parse(JSON.stringify(stateObj))
+          };
+          const req = store.put(payload);
+          req.onsuccess = () => {
+            updateIDBStatusLabel(`บันทึกแล้ว (${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })})`);
+            resolve(true);
+          };
+          req.onerror = (e) => reject(e.target.error);
+        });
+      } catch (err) {
+        // สำรองข้อมูลต่อใน localStorage ตามปกติแม้ IndexedDB ถูกบล็อกในบางโหมด
+        return false;
+      }
+    }
+
+    async function loadFromIndexedDB() {
+      try {
+        const db = await openIndexedDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE_NAME, 'readonly');
+          const store = tx.objectStore(IDB_STORE_NAME);
+          const req = store.get(IDB_RECORD_KEY);
+          req.onsuccess = (e) => {
+            const record = e.target.result;
+            resolve(record && record.state ? record.state : null);
+          };
+          req.onerror = (e) => reject(e.target.error);
+        });
+      } catch (err) {
+        return null;
+      }
+    }
+
+    async function clearIndexedDBState() {
+      try {
+        const db = await openIndexedDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+          const store = tx.objectStore(IDB_STORE_NAME);
+          const req = store.delete(IDB_RECORD_KEY);
+          req.onsuccess = () => {
+            updateIDBStatusLabel('ล้างข้อมูลแล้ว');
+            resolve(true);
+          };
+          req.onerror = (e) => reject(e.target.error);
+        });
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function normalizeLoadedState(parsed) {
+      const def = getDefaultState();
+      if (!parsed || typeof parsed !== 'object') return def;
+      return {
+        ...def,
+        ...parsed,
+        profile: { ...def.profile, ...(parsed.profile || {}) },
+        preferences: { ...def.preferences, ...(parsed.preferences || {}) },
+        stats: { ...def.stats, ...(parsed.stats || {}) },
+        levelNotes: { ...def.levelNotes, ...(parsed.levelNotes || {}) },
+        dailyLogs: { ...(parsed.dailyLogs || {}) },
+        weeklyTasks: Array.isArray(parsed.weeklyTasks) && parsed.weeklyTasks.length ? parsed.weeklyTasks : def.weeklyTasks,
+        visitedLevels: Array.isArray(parsed.visitedLevels) ? parsed.visitedLevels : def.visitedLevels,
+        unlockedBadges: Array.isArray(parsed.unlockedBadges) ? parsed.unlockedBadges : def.unlockedBadges
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        return normalizeLoadedState(parsed);
+      } catch (err) {
+        console.error('เกิดข้อผิดพลาดในการโหลดข้อมูลจาก localStorage:', err);
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error('เกิดข้อผิดพลาดในการบันทึกข้อมูลลง localStorage:', err);
+        showToast('ไม่สามารถบันทึกข้อมูลลงพื้นที่จัดเก็บได้', 'error');
+      }
+      // บันทึกซิงค์ลง IndexedDB แบบอะซิงโครนัสโดยไม่บล็อก UI
+      saveToIndexedDB(appState);
+    }
+
+    /* =========================================================================
+     * 3. ฟังก์ชันช่วยเหลือด้านวันที่ XP เลเวล และเหรียญรางวัล
+     * ========================================================================= */
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getYesterdayISO() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    // คำนวณ Level จาก XP (ทุก 100 XP = 1 Level)
+    function calculateLevelInfo(xp) {
+      const safeXp = Math.max(0, Number(xp) || 0);
+      const level = Math.floor(safeXp / 100) + 1;
+      const currentLevelXp = safeXp % 100;
+      const neededForNext = 100 - currentLevelXp;
+      const rankTitles = [
+        'นักสำรวจบันไดขั้นต้น',
+        'ผู้ใฝ่รู้ผู้ขยัน',
+        'นักสะสมองค์ความรู้',
+        'นักคิดเชิงวิเคราะห์',
+        'ผู้เชี่ยวชาญเส้นทาง',
+        'ต้นแบบการเรียนรู้ตลอดชีวิต'
+      ];
+      const title = rankTitles[Math.min(level - 1, rankTitles.length - 1)];
+      return { level, currentLevelXp, neededForNext, percent: currentLevelXp, title };
+    }
+
+    // บันทึกเซสชันการเรียนและเพิ่ม XP / นาที / Streak
+    function simulateStudySession(minutes = 15, xpGain = 25, reason = 'บันทึกการเรียนรู้') {
+      const today = getTodayISO();
+      const yesterday = getYesterdayISO();
+
+      // ตรวจสอบ Streak
+      if (appState.stats.lastActiveDate === today) {
+        appState.stats.streak = Math.max(1, appState.stats.streak || 1);
+      } else if (appState.stats.lastActiveDate === yesterday) {
+        appState.stats.streak = (appState.stats.streak || 0) + 1;
+      } else {
+        appState.stats.streak = 1;
+      }
+      appState.stats.lastActiveDate = today;
+
+      const prevLevel = calculateLevelInfo(appState.stats.xp).level;
+      appState.stats.totalMinutes = (appState.stats.totalMinutes || 0) + minutes;
+      appState.stats.xp = (appState.stats.xp || 0) + xpGain;
+      appState.stats.totalScore = (appState.stats.totalScore || 0) + xpGain;
+      appState.stats.totalSessions = (appState.stats.totalSessions || 0) + 1;
+
+      if (!appState.dailyLogs[today]) {
+        appState.dailyLogs[today] = { minutes: 0, xp: 0 };
+      }
+      appState.dailyLogs[today].minutes += minutes;
+      appState.dailyLogs[today].xp += xpGain;
+
+      // อัปเดตภารกิจสัปดาห์ที่ 2 อัตโนมัติถ้าถึงครึ่งเป้า
+      const weeklyMins = getCurrentWeekMinutes();
+      const task2 = appState.weeklyTasks.find(t => t.id === 'wt2');
+      if (task2 && !task2.done && weeklyMins >= Math.min(60, appState.stats.weeklyGoalMinutes)) {
+        task2.done = true;
+      }
+
+      const newlyUnlocked = evaluateBadges();
+      saveState();
+      renderAllUI();
+
+      const newLevel = calculateLevelInfo(appState.stats.xp).level;
+      if (newLevel > prevLevel) {
+        launchConfetti();
+        showToast(`🎉 ยินดีด้วย! เลื่อนเป็น Level ${newLevel} (+${xpGain} XP)`, 'success');
+      } else {
+        showToast(`✅ ${reason} (+${xpGain} XP, +${minutes} นาที)`, 'success');
+      }
+
+      if (newlyUnlocked.length > 0) {
+        launchConfetti();
+        newlyUnlocked.forEach(b => {
+          showToast(`🏅 ปลดล็อกเหรียญรางวัล: ${b.name}`, 'success');
+        });
+      }
+    }
+
+    // ตรวจสอบและปลดล็อกเหรียญรางวัลอัตโนมัติ
+    function evaluateBadges() {
+      const newly = [];
+      appState.unlockedBadges = appState.unlockedBadges || [];
+      BADGE_DEFINITIONS.forEach(badge => {
+        if (!appState.unlockedBadges.includes(badge.id) && badge.check(appState)) {
+          appState.unlockedBadges.push(badge.id);
+          newly.push(badge);
+        }
+      });
+      return newly;
+    }
+
+    // คำนวณนาทีเรียนในรอบ 7 วันล่าสุด
+    function getCurrentWeekMinutes() {
+      let sum = 0;
+      for (let i = 0; i < 7; i++) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        if (appState.dailyLogs[key]) {
+          sum += Number(appState.dailyLogs[key].minutes) || 0;
+        }
+      }
+      return sum;
+    }
+
+    /* =========================================================================
+     * 4. การนำทางระหว่างหน้าและ Breadcrumb (Navigation & Breadcrumb)
+     * ========================================================================= */
+    function navigateTo(viewName, levelId = null, recordHistory = true) {
+      if (recordHistory) {
+        const currentEntry = viewName === 'level' ? `level:${levelId}` : viewName;
+        const lastEntry = navigationHistory[navigationHistory.length - 1];
+        if (currentEntry !== lastEntry) {
+          navigationHistory.push(currentEntry);
+        }
+      }
+
+      currentView = viewName;
+
+      // ซ่อนทุก view ก่อน
+      ['home', 'dashboard', 'level', 'settings'].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== viewName);
+      });
+
+      if (viewName === 'level' && levelId) {
+        currentLevelId = levelId;
+        appState.profile.currentLevelId = levelId;
+        if (!appState.visitedLevels.includes(levelId)) {
+          appState.visitedLevels.push(levelId);
+        }
+        const task3 = appState.weeklyTasks.find(t => t.id === 'wt3');
+        if (task3 && !task3.done && appState.visitedLevels.length >= 2) {
+          task3.done = true;
+        }
+        evaluateBadges();
+        saveState();
+        renderLevelDetail(levelId);
+      }
+
+      if (viewName === 'dashboard') {
+        renderDashboard();
+      }
+
+      if (viewName === 'settings') {
+        renderSettingsView();
+      }
+
+      updateActiveNavState();
+      updateBreadcrumb();
+      closeSidebar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goBackHistory() {
+      if (navigationHistory.length > 1) {
+        navigationHistory.pop();
+        const prev = navigationHistory[navigationHistory.length - 1];
+        if (prev.startsWith('level:')) {
+          navigateTo('level', prev.replace('level:', ''), false);
+        } else {
+          navigateTo(prev, null, false);
+        }
+      } else {
+        navigateTo('home', null, false);
+      }
+    }
+
+    function updateBreadcrumb() {
+      const trail = document.getElementById('breadcrumb-trail');
+      const backBtn = document.getElementById('btn-back-page');
+      if (!trail) return;
+
+      let html = `<button type="button" onclick="navigateTo('home')" class="hover:text-violet-600 dark:hover:text-violet-400 font-medium">หน้าแรก</button>`;
+
+      if (currentView === 'dashboard') {
+        html += `<span>/</span><span class="font-semibold text-slate-800 dark:text-slate-200">แดชบอร์ดส่วนตัว</span>`;
+      } else if (currentView === 'settings') {
+        html += `<span>/</span><span class="font-semibold text-slate-800 dark:text-slate-200">ตั้งค่า &amp; ข้อมูล</span>`;
+      } else if (currentView === 'level') {
+        const lvl = LEARNING_LEVELS.find(l => l.id === currentLevelId);
+        const label = lvl ? lvl.titleTh : 'ระดับการเรียนรู้';
+        html += `<span>/</span><span>บันไดการเรียนรู้</span><span>/</span><span class="font-semibold text-slate-800 dark:text-slate-200">${escapeHTML(label)}</span>`;
+      }
+
+      trail.innerHTML = html;
+      if (backBtn) {
+        backBtn.classList.toggle('hidden', currentView === 'home');
+        backBtn.classList.toggle('inline-flex', currentView !== 'home');
+      }
+    }
+
+    function updateActiveNavState() {
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const navKey = btn.getAttribute('data-nav');
+        const isActive = (currentView === navKey) || (currentView === 'level' && navKey === `level:${currentLevelId}`);
+        btn.classList.toggle('bg-violet-50', isActive);
+        btn.classList.toggle('dark:bg-violet-950/60', isActive);
+        btn.classList.toggle('text-violet-700', isActive);
+        btn.classList.toggle('dark:text-violet-300', isActive);
+        btn.classList.toggle('font-bold', isActive);
+      });
+    }
+
+    function scrollToLevels() {
+      if (currentView !== 'home') navigateTo('home');
+      setTimeout(() => {
+        const el = document.getElementById('levels-section');
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 80);
+    }
+
+    function scrollToRecommender() {
+      if (currentView !== 'home') navigateTo('home');
+      setTimeout(() => {
+        const el = document.getElementById('recommender-section');
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 80);
+    }
+
+    // เปิด/ปิด Sidebar บนมือถือ
+    function openSidebar() {
+      document.getElementById('main-sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.remove('hidden');
+    }
+
+    function closeSidebar() {
+      document.getElementById('main-sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    }
+
+    /* =========================================================================
+     * 5. การแสดงผลส่วนต่างๆ ของ UI (Rendering Functions)
+     * ========================================================================= */
+    function renderAllUI() {
+      applyPreferencesToDOM();
+      renderSidebarLevels();
+      renderHeaderAndHeroStats();
+      renderHomeLevelsGrid();
+      renderRecommenderQuiz();
+      if (currentView === 'dashboard') renderDashboard();
+      if (currentView === 'level') renderLevelDetail(currentLevelId);
+      if (currentView === 'settings') renderSettingsView();
+      updateActiveNavState();
+      updateBreadcrumb();
+    }
+
+    function applyPreferencesToDOM() {
+      const prefs = appState.preferences;
+      document.documentElement.classList.toggle('dark', Boolean(prefs.darkMode));
+      document.body.classList.toggle('dyslexia-mode', Boolean(prefs.dyslexiaMode));
+      document.body.classList.toggle('high-contrast', Boolean(prefs.highContrast));
+
+      const scale = Math.min(1.24, Math.max(0.84, Number(prefs.fontScale) || 1));
+      document.documentElement.style.setProperty('--ll-font-scale', scale);
+
+      const themeIcon = document.getElementById('theme-icon');
+      if (themeIcon) themeIcon.textContent = prefs.darkMode ? '☀️' : '🌙';
+
+      const langBtn = document.getElementById('btn-lang-toggle');
+      if (langBtn) langBtn.textContent = prefs.lang === 'en' ? 'EN / TH' : 'TH / EN';
+
+      const scaleIndicator = document.getElementById('font-scale-indicator');
+      if (scaleIndicator) {
+        const pct = Math.round(scale * 100);
+        scaleIndicator.textContent = `${pct}% ${pct === 100 ? '(มาตรฐาน)' : pct > 100 ? '(ขยาย)' : '(ย่อ)'}`;
+      }
+    }
+
+    function renderSidebarLevels() {
+      const container = document.getElementById('sidebar-levels-list');
+      if (!container) return;
+      const isEn = appState.preferences.lang === 'en';
+
+      container.innerHTML = LEARNING_LEVELS.map(lvl => {
+        const label = isEn ? `${lvl.step}. ${lvl.titleEn}` : `${lvl.step}. ${lvl.titleTh}`;
+        return `
+          <button
+            type="button"
+            data-nav="level:${lvl.id}"
+            onclick="navigateTo('level', '${lvl.id}')"
+            class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-left"
+          >
+            <span>${lvl.emoji}</span>
+            <span class="truncate">${escapeHTML(label)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderHeaderAndHeroStats() {
+      const xp = appState.stats.xp || 0;
+      const lvlInfo = calculateLevelInfo(xp);
+      const name = appState.profile.name || 'ผู้เรียนคนเก่ง';
+      const currentLvl = LEARNING_LEVELS.find(l => l.id === appState.profile.currentLevelId);
+
+      setText('nav-level', lvlInfo.level);
+      setText('nav-xp', xp);
+
+      setText('sidebar-username', name);
+      setText('sidebar-current-level', currentLvl ? `ระดับ: ${currentLvl.titleTh}` : 'ยังไม่ได้เลือกระดับ');
+      const avatarEl = document.getElementById('sidebar-avatar');
+      if (avatarEl) avatarEl.textContent = name.trim().charAt(0).toUpperCase() || 'น';
+
+      setText('hero-greeting', `สวัสดี, ${name}!`);
+      setText('hero-target-text', `เป้าหมาย: ${appState.profile.goal || 'เรียนรู้และพัฒนาทักษะอย่างต่อเนื่อง'}`);
+      setText('hero-streak-pill', `🔥 ${appState.stats.streak || 0} วันติดต่อกัน`);
+      setText('hero-level-label', `Lv.${lvlInfo.level} • ${lvlInfo.title}`);
+      setText('hero-xp-progress-text', `${lvlInfo.currentLevelXp} / 100 XP`);
+      const heroBar = document.getElementById('hero-xp-bar');
+      if (heroBar) heroBar.style.width = `${lvlInfo.percent}%`;
+
+      setText('stat-streak', `${appState.stats.streak || 0} วัน`);
+      const hours = ((appState.stats.totalMinutes || 0) / 60).toFixed(1);
+      setText('stat-hours', `${hours} ชม.`);
+      setText('stat-score', `${appState.stats.totalScore || 0} คะแนน`);
+      setText('stat-badges', `${(appState.unlockedBadges || []).length} / ${BADGE_DEFINITIONS.length}`);
+    }
+
+    function renderHomeLevelsGrid() {
+      const grid = document.getElementById('levels-grid');
+      if (!grid) return;
+      const isEn = appState.preferences.lang === 'en';
+
+      grid.innerHTML = LEARNING_LEVELS.map(lvl => {
+        const title = isEn ? lvl.titleEn : lvl.titleTh;
+        const audience = isEn ? lvl.audienceEn : lvl.audienceTh;
+        const desc = isEn ? lvl.descEn : lvl.descTh;
+        const isCurrent = appState.profile.currentLevelId === lvl.id;
+
+        return `
+          <article
+            onclick="navigateTo('level', '${lvl.id}')"
+            tabindex="0"
+            role="button"
+            aria-label="เข้าสู่ระดับ ${escapeHTML(title)}"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateTo('level','${lvl.id}');}"
+            class="ll-card cursor-pointer bg-white dark:bg-slate-900 rounded-2xl p-5 border ${isCurrent ? 'border-violet-500 ring-2 ring-violet-500/20' : 'border-slate-200/80 dark:border-slate-800'} shadow-sm hover:shadow-md flex flex-col justify-between gap-4 focus:outline-none focus:ring-2 focus:ring-violet-500"
+          >
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${lvl.gradient} text-white flex items-center justify-center text-2xl shadow-sm">
+                  ${lvl.emoji}
+                </div>
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${lvl.badgeBg}">
+                  ขั้นที่ ${lvl.step}
+                </span>
+              </div>
+
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-display font-bold text-base sm:text-lg">${escapeHTML(title)}</h3>
+                  ${isCurrent ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 dark:bg-violet-900/60 dark:text-violet-300">ระดับปัจจุบัน</span>` : ''}
+                </div>
+                <p class="text-xs font-medium text-violet-600 dark:text-violet-400 mt-0.5">${escapeHTML(audience)}</p>
+              </div>
+
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                ${escapeHTML(desc)}
+              </p>
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-xs font-bold text-blue-600 dark:text-blue-400">
+              <span>เปิดหน้าระดับนี้</span>
+              <span>เข้าสู่ระบบการเรียนรู้ →</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderLevelDetail(levelId) {
+      const lvl = LEARNING_LEVELS.find(l => l.id === levelId) || LEARNING_LEVELS[0];
+      const heroCard = document.getElementById('level-hero-card');
+      const modulesList = document.getElementById('level-modules-list');
+      const noteTextarea = document.getElementById('level-note-textarea');
+
+      if (heroCard) {
+        heroCard.className = `rounded-3xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden bg-gradient-to-br ${lvl.gradient}`;
+        heroCard.innerHTML = `
+          <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-2 max-w-2xl">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-xs font-bold">
+                <span>${lvl.emoji}</span>
+                <span>ระดับที่ ${lvl.step} • ${escapeHTML(lvl.audienceTh)}</span>
+              </div>
+              <h1 class="font-display text-2xl sm:text-3xl font-bold">${escapeHTML(lvl.titleTh)}</h1>
+              <p class="text-xs sm:text-sm text-white/95 leading-relaxed">${escapeHTML(lvl.descTh)}</p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="setAsPrimaryLevel('${lvl.id}')"
+                class="px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-amber-50 font-bold text-xs sm:text-sm shadow transition"
+              >
+                ⭐ ตั้งเป็นระดับหลักของฉัน
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (modulesList) {
+        modulesList.innerHTML = lvl.modules.map((mod, idx) => `
+          <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60">
+            <span class="w-6 h-6 rounded-full bg-violet-100 dark:bg-violet-900/60 text-violet-700 dark:text-violet-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+              ${idx + 1}
+            </span>
+            <div class="flex-1">
+              <p class="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200">${escapeHTML(mod)}</p>
+              <span class="inline-block mt-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                พร้อมใช้งานเต็มรูปแบบใน ${lvl.nextStage}
+              </span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (noteTextarea) {
+        noteTextarea.value = appState.levelNotes[lvl.id] || '';
+      }
+    }
+
+    function setAsPrimaryLevel(levelId) {
+      appState.profile.currentLevelId = levelId;
+      saveState();
+      renderAllUI();
+      showToast('⭐ บันทึกระดับหลักของคุณเรียบร้อยแล้ว', 'success');
+    }
+
+    function saveCurrentLevelNote() {
+      const textarea = document.getElementById('level-note-textarea');
+      if (!textarea) return;
+      appState.levelNotes[currentLevelId] = textarea.value;
+      saveState();
+      showToast('💾 บันทึกโน้ตสำหรับระดับนี้แล้ว', 'success');
+    }
+
+    function completeLevelStep() {
+      simulateStudySession(20, 40, 'ทำกิจกรรมประจำระดับสำเร็จ');
+    }
+
+    /* =========================================================================
+     * 6. แดชบอร์ดส่วนตัว: กราฟ Chart.js, เป้าหมาย, ปฏิทิน และ Badge
+     * ========================================================================= */
+    function renderDashboard() {
+      const xp = appState.stats.xp || 0;
+      const lvlInfo = calculateLevelInfo(xp);
+
+      setText('dash-level-num', lvlInfo.level);
+      setText('dash-rank-title', lvlInfo.title);
+      setText('dash-xp-detail', `สะสมแล้ว ${xp} XP • อีก ${lvlInfo.neededForNext} XP จะขึ้น Level ${lvlInfo.level + 1}`);
+      setText('dash-xp-percent', `${lvlInfo.percent}%`);
+      const dashBar = document.getElementById('dash-xp-bar');
+      if (dashBar) dashBar.style.width = `${lvlInfo.percent}%`;
+
+      // เป้าหมายรายสัปดาห์
+      const weeklyMins = getCurrentWeekMinutes();
+      const goalMins = Math.max(30, Number(appState.stats.weeklyGoalMinutes) || 180);
+      const goalPct = Math.min(100, Math.round((weeklyMins / goalMins) * 100));
+
+      setText('weekly-goal-summary', `${weeklyMins} / ${goalMins} นาที (${goalPct}%)`);
+      const goalBar = document.getElementById('weekly-goal-bar');
+      if (goalBar) goalBar.style.width = `${goalPct}%`;
+      const goalInput = document.getElementById('weekly-goal-input');
+      if (goalInput) goalInput.value = goalMins;
+
+      // รายการภารกิจรายสัปดาห์
+      const tasksContainer = document.getElementById('weekly-tasks-list');
+      if (tasksContainer) {
+        tasksContainer.innerHTML = appState.weeklyTasks.map(task => `
+          <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <input
+                type="checkbox"
+                ${task.done ? 'checked' : ''}
+                onchange="toggleWeeklyTask('${task.id}', this.checked)"
+                class="w-4 h-4 accent-violet-600 rounded shrink-0"
+              />
+              <span class="text-xs font-medium truncate ${task.done ? 'line-through text-slate-400' : ''}">${escapeHTML(task.title)}</span>
+            </div>
+            <span class="text-[11px] font-bold text-violet-600 dark:text-violet-400 shrink-0">+${task.xp} XP</span>
+          </label>
+        `).join('');
+      }
+
+      renderWeeklyChart();
+      renderStudyCalendar();
+      renderBadgesGrid();
+    }
+
+    function updateWeeklyGoalTarget() {
+      const input = document.getElementById('weekly-goal-input');
+      if (!input) return;
+      const val = parseInt(input.value, 10);
+      if (isNaN(val) || val < 15) {
+        showToast('กรุณาระบุเป้าหมายอย่างน้อย 15 นาที', 'error');
+        return;
+      }
+      appState.stats.weeklyGoalMinutes = val;
+      saveState();
+      renderDashboard();
+      showToast(`🎯 อัปเดตเป้าหมายรายสัปดาห์เป็น ${val} นาทีแล้ว`, 'success');
+    }
+
+    function toggleWeeklyTask(taskId, isChecked) {
+      const task = appState.weeklyTasks.find(t => t.id === taskId);
+      if (!task) return;
+      if (isChecked && !task.done) {
+        task.done = true;
+        appState.stats.xp = (appState.stats.xp || 0) + (task.xp || 20);
+        appState.stats.totalScore = (appState.stats.totalScore || 0) + (task.xp || 20);
+        evaluateBadges();
+        saveState();
+        renderHeaderAndHeroStats();
+        renderDashboard();
+        showToast(`✅ ทำภารกิจสำเร็จ (+${task.xp} XP)`, 'success');
+      } else {
+        task.done = isChecked;
+        saveState();
+        renderDashboard();
+      }
+    }
+
+    function renderWeeklyChart() {
+      const canvas = document.getElementById('weeklyProgressChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const labels = [];
+      const minutesData = [];
+      const xpData = [];
+
+      const thaiDays = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        labels.push(`${thaiDays[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`);
+        const log = appState.dailyLogs[iso] || { minutes: 0, xp: 0 };
+        minutesData.push(log.minutes || 0);
+        xpData.push(log.xp || 0);
+      }
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.08)';
+      const textColor = isDark ? '#cbd5e1' : '#475569';
+
+      if (weeklyChartInstance) {
+        weeklyChartInstance.destroy();
+      }
+
+      weeklyChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'เวลาเรียน (นาที)',
+              data: minutesData,
+              backgroundColor: 'rgba(37, 99, 235, 0.75)',
+              borderRadius: 8,
+              yAxisID: 'y'
+            },
+            {
+              label: 'คะแนน XP',
+              data: xpData,
+              type: 'line',
+              borderColor: '#7C3AED',
+              backgroundColor: 'rgba(124, 58, 237, 0.15)',
+              borderWidth: 2.5,
+              tension: 0.35,
+              pointRadius: 4,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: textColor, font: { family: 'Noto Sans Thai' } } }
+          },
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+            y: {
+              type: 'linear',
+              position: 'left',
+              beginAtZero: true,
+              ticks: { color: textColor },
+              grid: { color: gridColor }
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              beginAtZero: true,
+              ticks: { color: '#8b5cf6' },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+    }
+
+    function renderStudyCalendar() {
+      const grid = document.getElementById('study-calendar-grid');
+      const label = document.getElementById('calendar-month-label');
+      if (!grid) return;
+
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const todayDate = now.getDate();
+
+      const thaiMonths = [
+        'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+        'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+      ];
+      if (label) label.textContent = `${thaiMonths[month]} พ.ศ. ${year + 543}`;
+
+      const firstDayIndex = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      let cells = '';
+      for (let i = 0; i < firstDayIndex; i++) {
+        cells += `<div class="h-9"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const hasStudy = Boolean(appState.dailyLogs[iso] && appState.dailyLogs[iso].minutes > 0);
+        const isToday = day === todayDate;
+
+        let classes = 'h-9 rounded-xl flex flex-col items-center justify-center font-medium relative ';
+        if (hasStudy) {
+          classes += 'bg-emerald-500 text-white font-bold shadow-sm ';
+        } else {
+          classes += 'bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 ';
+        }
+        if (isToday) {
+          classes += 'ring-2 ring-violet-500 ';
+        }
+
+        cells += `<div class="${classes}" title="${iso}">${day}</div>`;
+      }
+
+      grid.innerHTML = cells;
+    }
+
+    function renderBadgesGrid() {
+      const grid = document.getElementById('badges-grid');
+      if (!grid) return;
+
+      grid.innerHTML = BADGE_DEFINITIONS.map(b => {
+        const unlocked = (appState.unlockedBadges || []).includes(b.id);
+        return `
+          <div class="p-3.5 rounded-2xl border ${unlocked ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700/60' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-800 opacity-65'} flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl ${unlocked ? 'bg-amber-400/25 text-2xl' : 'bg-slate-200 dark:bg-slate-700 text-xl grayscale'} flex items-center justify-center shrink-0">
+              ${b.icon}
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                <span class="truncate">${escapeHTML(b.name)}</span>
+                ${unlocked ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">ปลดล็อกแล้ว</span>` : ''}
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${escapeHTML(b.desc)}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+     * 7. แบบทดสอบสั้นๆ แนะนำเส้นทางการเรียน (Path Recommender)
+     * ========================================================================= */
+    function renderRecommenderQuiz() {
+      const container = document.getElementById('recommender-questions');
+      if (!container) return;
+
+      container.innerHTML = RECOMMENDER_QUESTIONS.map(q => `
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+          <p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">${escapeHTML(q.question)}</p>
+          <div class="space-y-1.5">
+            ${q.options.map(opt => `
+              <label class="flex items-start gap-2.5 p-2 rounded-xl hover:bg-white dark:hover:bg-slate-800 cursor-pointer transition text-xs">
+                <input
+                  type="radio"
+                  name="${q.id}"
+                  value="${opt.value}"
+                  class="mt-0.5 accent-violet-600"
+                />
+                <span class="text-slate-700 dark:text-slate-300 leading-snug">${escapeHTML(opt.label)}</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function resetRecommenderQuiz() {
+      RECOMMENDER_QUESTIONS.forEach(q => {
+        document.querySelectorAll(`input[name="${q.id}"]`).forEach(r => { r.checked = false; });
+      });
+      const resBox = document.getElementById('recommender-result');
+      if (resBox) {
+        resBox.classList.add('hidden');
+        resBox.innerHTML = '';
+      }
+    }
+
+    function calculateRecommendedPath() {
+      const answers = {};
+      let unanswered = 0;
+
+      RECOMMENDER_QUESTIONS.forEach(q => {
+        const checked = document.querySelector(`input[name="${q.id}"]:checked`);
+        if (!checked) unanswered++;
+        else answers[q.id] = checked.value;
+      });
+
+      if (unanswered > 0) {
+        showToast(`กรุณาตอบคำถามให้ครบทั้ง 4 ข้อ (ยังไม่ได้ตอบ ${unanswered} ข้อ)`, 'error');
+        return;
+      }
+
+      // ให้คะแนนระดับตามคำตอบ
+      const scores = {};
+      LEARNING_LEVELS.forEach(l => { scores[l.id] = 0; });
+
+      if (answers.q1 === 'child_0_3') scores['preschool-0-3'] += 4;
+      if (answers.q1 === 'child_3_6') scores['kindergarten'] += 4;
+      if (answers.q1 === 'school_k12') {
+        scores['primary'] += 2;
+        scores['lower-secondary'] += 2;
+        scores['upper-secondary'] += 2;
+      }
+      if (answers.q1 === 'higher_adult') {
+        scores['bachelor'] += 2;
+        scores['master'] += 2;
+        scores['doctorate'] += 2;
+        scores['lifelong-general'] += 3;
+      }
+
+      if (answers.q2 === 'pre_k') {
+        scores['preschool-0-3'] += 2;
+        scores['kindergarten'] += 2;
+      }
+      if (answers.q2 === 'elem_mid') {
+        scores['primary'] += 3;
+        scores['lower-secondary'] += 3;
+      }
+      if (answers.q2 === 'high_uni') {
+        scores['upper-secondary'] += 3;
+        scores['bachelor'] += 3;
+      }
+      if (answers.q2 === 'grad_general') {
+        scores['master'] += 2;
+        scores['doctorate'] += 2;
+        scores['lifelong-general'] += 3;
+      }
+
+      if (answers.q3 === 'parent_guide') scores['preschool-0-3'] += 2;
+      if (answers.q3 === 'exam_skill') {
+        scores['primary'] += 1;
+        scores['lower-secondary'] += 2;
+        scores['upper-secondary'] += 2;
+      }
+      if (answers.q3 === 'research_org') {
+        scores['bachelor'] += 2;
+        scores['master'] += 3;
+        scores['doctorate'] += 3;
+      }
+      if (answers.q3 === 'career_life') scores['lifelong-general'] += 4;
+
+      if (answers.q4 === 'play_visual') scores['kindergarten'] += 2;
+      if (answers.q4 === 'practice_test') scores['upper-secondary'] += 2;
+      if (answers.q4 === 'structured_tool') scores['bachelor'] += 2;
+      if (answers.q4 === 'step_roadmap') scores['lifelong-general'] += 2;
+
+      const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+      const bestLevelId = sorted[0][0];
+      const recommended = LEARNING_LEVELS.find(l => l.id === bestLevelId) || LEARNING_LEVELS[2];
+
+      const resBox = document.getElementById('recommender-result');
+      if (resBox) {
+        resBox.classList.remove('hidden');
+        resBox.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-violet-700 dark:text-violet-300">เส้นทางที่แนะนำสำหรับคุณ</span>
+              <h3 class="font-display text-lg sm:text-xl font-bold flex items-center gap-2">
+                <span>${recommended.emoji}</span>
+                <span>${escapeHTML(recommended.titleTh)}</span>
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl">
+                ${escapeHTML(recommended.descTh)}
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="applyRecommendedLevel('${recommended.id}')"
+                class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs sm:text-sm shadow transition"
+              >
+                ไปที่ระดับนี้เลย →
+              </button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function applyRecommendedLevel(levelId) {
+      appState.profile.currentLevelId = levelId;
+      saveState();
+      navigateTo('level', levelId);
+    }
+
+    /* =========================================================================
+     * 8. ระบบ Onboarding 3 ขั้นตอน (Onboarding Modal)
+     * ========================================================================= */
+    function openOnboardingModal(forceOpen = false) {
+      if (!forceOpen && appState.profile.onboardingCompleted) return;
+
+      onboardingStep = 1;
+      onboardingTempLevel = appState.profile.currentLevelId || 'primary';
+
+      const nameInput = document.getElementById('ob-name-input');
+      const roleSelect = document.getElementById('ob-role-select');
+      const goalInput = document.getElementById('ob-goal-input');
+
+      if (nameInput) nameInput.value = appState.profile.name === 'ผู้เรียนคนเก่ง' ? '' : appState.profile.name;
+      if (roleSelect) roleSelect.value = appState.profile.role || 'ผู้เรียน / นักเรียน / นักศึกษา';
+      if (goalInput) goalInput.value = appState.profile.goal || '';
+
+      renderOnboardingLevelChoices();
+      updateOnboardingStepUI();
+
+      const modal = document.getElementById('onboarding-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeOnboardingModal() {
+      const modal = document.getElementById('onboarding-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderOnboardingLevelChoices() {
+      const container = document.getElementById('ob-level-choices');
+      if (!container) return;
+
+      container.innerHTML = LEARNING_LEVELS.map(lvl => {
+        const selected = onboardingTempLevel === lvl.id;
+        return `
+          <button
+            type="button"
+            onclick="selectOnboardingLevel('${lvl.id}')"
+            class="flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition ${selected ? 'border-violet-600 bg-violet-50 dark:bg-violet-950/60 ring-2 ring-violet-500/20' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'}"
+          >
+            <span class="text-lg">${lvl.emoji}</span>
+            <span class="text-xs font-bold leading-tight">${escapeHTML(lvl.titleTh)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectOnboardingLevel(levelId) {
+      onboardingTempLevel = levelId;
+      renderOnboardingLevelChoices();
+    }
+
+    function setOnboardingGoalPreset(goalText) {
+      const input = document.getElementById('ob-goal-input');
+      if (input) input.value = goalText;
+    }
+
+    function updateOnboardingStepUI() {
+      [1, 2, 3].forEach(step => {
+        const panel = document.getElementById(`ob-step-${step}`);
+        const dot = document.getElementById(`ob-dot-${step}`);
+        if (panel) panel.classList.toggle('hidden', step !== onboardingStep);
+        if (dot) {
+          dot.classList.toggle('bg-violet-600', step <= onboardingStep);
+          dot.classList.toggle('bg-slate-200', step > onboardingStep);
+          dot.classList.toggle('dark:bg-slate-700', step > onboardingStep);
+        }
+      });
+
+      setText('ob-step-label', `ขั้นตอนที่ ${onboardingStep} จาก 3`);
+
+      const prevBtn = document.getElementById('ob-btn-prev');
+      const nextBtn = document.getElementById('ob-btn-next');
+
+      if (prevBtn) prevBtn.classList.toggle('invisible', onboardingStep === 1);
+      if (nextBtn) {
+        nextBtn.textContent = onboardingStep === 3 ? 'เริ่มต้นใช้งาน LearnLadder ✨' : 'ถัดไป →';
+      }
+    }
+
+    function nextOnboardingStep() {
+      if (onboardingStep === 1) {
+        const nameVal = (document.getElementById('ob-name-input').value || '').trim();
+        const roleVal = document.getElementById('ob-role-select').value;
+        if (nameVal) appState.profile.name = nameVal;
+        appState.profile.role = roleVal;
+        onboardingStep = 2;
+        updateOnboardingStepUI();
+      } else if (onboardingStep === 2) {
+        appState.profile.currentLevelId = onboardingTempLevel;
+        onboardingStep = 3;
+        updateOnboardingStepUI();
+      } else {
+        const goalVal = (document.getElementById('ob-goal-input').value || '').trim();
+        if (goalVal) appState.profile.goal = goalVal;
+        appState.profile.onboardingCompleted = true;
+
+        // อัปเดตภารกิจสัปดาห์ที่ 1 อัตโนมัติ
+        const task1 = appState.weeklyTasks.find(t => t.id === 'wt1');
+        if (task1) task1.done = true;
+
+        evaluateBadges();
+        saveState();
+        closeOnboardingModal();
+        renderAllUI();
+        launchConfetti();
+        showToast(`🎉 ยินดีต้อนรับคุณ ${appState.profile.name}!`, 'success');
+      }
+    }
+
+    function prevOnboardingStep() {
+      if (onboardingStep > 1) {
+        onboardingStep--;
+        updateOnboardingStepUI();
+      }
+    }
+
+    function skipOnboarding() {
+      appState.profile.onboardingCompleted = true;
+      saveState();
+      closeOnboardingModal();
+      renderAllUI();
+    }
+
+    /* =========================================================================
+     * 9. หน้าตั้งค่า การเข้าถึง ภาษา ธีม และ Export / Import JSON
+     * ========================================================================= */
+    function renderSettingsView() {
+      const nameInput = document.getElementById('settings-name');
+      const roleSelect = document.getElementById('settings-role');
+      const levelSelect = document.getElementById('settings-level');
+      const goalInput = document.getElementById('settings-goal');
+      const dyslexiaChk = document.getElementById('toggle-dyslexia');
+      const contrastChk = document.getElementById('toggle-contrast');
+      const keyLabel = document.getElementById('storage-key-label');
+
+      if (levelSelect) {
+        levelSelect.innerHTML = LEARNING_LEVELS.map(l =>
+          `<option value="${l.id}">${l.step}. ${escapeHTML(l.titleTh)}</option>`
+        ).join('');
+        levelSelect.value = appState.profile.currentLevelId || 'primary';
+      }
+
+      if (nameInput) nameInput.value = appState.profile.name || '';
+      if (roleSelect) roleSelect.value = appState.profile.role || 'ผู้เรียน / นักเรียน / นักศึกษา';
+      if (goalInput) goalInput.value = appState.profile.goal || '';
+      if (dyslexiaChk) dyslexiaChk.checked = Boolean(appState.preferences.dyslexiaMode);
+      if (contrastChk) contrastChk.checked = Boolean(appState.preferences.highContrast);
+      if (keyLabel) keyLabel.textContent = STORAGE_KEY;
+      if (idbInstance) {
+        updateIDBStatusLabel(`พร้อมใช้งาน (${IDB_NAME})`);
+      }
+    }
+
+    function handleSettingsSave(event) {
+      event.preventDefault();
+      const nameVal = (document.getElementById('settings-name').value || '').trim();
+      const roleVal = document.getElementById('settings-role').value;
+      const levelVal = document.getElementById('settings-level').value;
+      const goalVal = (document.getElementById('settings-goal').value || '').trim();
+
+      if (!nameVal) {
+        showToast('กรุณากรอกชื่อผู้เรียน', 'error');
+        return;
+      }
+
+      appState.profile.name = nameVal;
+      appState.profile.role = roleVal;
+      appState.profile.currentLevelId = levelVal;
+      appState.profile.goal = goalVal || 'เรียนรู้และพัฒนาทักษะอย่างต่อเนื่อง';
+      appState.profile.onboardingCompleted = true;
+
+      const task1 = appState.weeklyTasks.find(t => t.id === 'wt1');
+      if (task1) task1.done = true;
+
+      evaluateBadges();
+      saveState();
+      renderAllUI();
+      showToast('💾 บันทึกข้อมูลโปรไฟล์เรียบร้อยแล้ว', 'success');
+    }
+
+    function toggleDarkMode() {
+      appState.preferences.darkMode = !appState.preferences.darkMode;
+      saveState();
+      applyPreferencesToDOM();
+      if (currentView === 'dashboard') renderWeeklyChart();
+      showToast(appState.preferences.darkMode ? '🌙 เปิดโหมดมืดแล้ว' : '☀️ เปิดโหมดสว่างแล้ว', 'info');
+    }
+
+    function toggleLanguage() {
+      appState.preferences.lang = appState.preferences.lang === 'en' ? 'th' : 'en';
+      saveState();
+      renderSidebarLevels();
+      renderHomeLevelsGrid();
+      applyPreferencesToDOM();
+      showToast(appState.preferences.lang === 'en' ? '🌐 Switched level labels to English' : '🌐 สลับป้ายระดับชั้นเป็นภาษาไทย', 'info');
+    }
+
+    function adjustFontSize(delta) {
+      const current = Number(appState.preferences.fontScale) || 1;
+      const next = Math.min(1.24, Math.max(0.84, Number((current + delta).toFixed(2))));
+      appState.preferences.fontScale = next;
+      saveState();
+      applyPreferencesToDOM();
+    }
+
+    function resetFontSize() {
+      appState.preferences.fontScale = 1;
+      saveState();
+      applyPreferencesToDOM();
+    }
+
+    function toggleDyslexiaMode(enabled) {
+      appState.preferences.dyslexiaMode = Boolean(enabled);
+      saveState();
+      applyPreferencesToDOM();
+      showToast(enabled ? 'เปิดโหมดอ่านง่ายสำหรับ Dyslexia แล้ว' : 'ปิดโหมดอ่านง่ายแล้ว', 'info');
+    }
+
+    function toggleHighContrastMode(enabled) {
+      appState.preferences.highContrast = Boolean(enabled);
+      saveState();
+      applyPreferencesToDOM();
+      showToast(enabled ? 'เปิดโหมด Contrast สูงแล้ว' : 'ปิดโหมด Contrast สูงแล้ว', 'info');
+    }
+
+    // Export ข้อมูลทั้งหมดเป็นไฟล์ JSON
+    function exportUserDataJSON() {
+      try {
+        const exportPayload = {
+          app: 'LearnLadder',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          data: appState
+        };
+        const jsonStr = JSON.stringify(exportPayload, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `LearnLadder-Backup-${getTodayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('⬇️ ส่งออกไฟล์ข้อมูล JSON สำเร็จแล้ว', 'success');
+      } catch (err) {
+        console.error('Export error:', err);
+        showToast('ไม่สามารถส่งออกไฟล์ JSON ได้', 'error');
+      }
+    }
+
+    // Import ข้อมูลจากไฟล์ JSON
+    function importUserDataJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedData = parsed && parsed.data ? parsed.data : parsed;
+          if (!importedData || typeof importedData !== 'object' || !importedData.profile) {
+            showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง', 'error');
+            return;
+          }
+          const def = getDefaultState();
+          appState = {
+            ...def,
+            ...importedData,
+            profile: { ...def.profile, ...importedData.profile },
+            preferences: { ...def.preferences, ...(importedData.preferences || {}) },
+            stats: { ...def.stats, ...(importedData.stats || {}) },
+            levelNotes: { ...def.levelNotes, ...(importedData.levelNotes || {}) },
+            dailyLogs: { ...(importedData.dailyLogs || {}) }
+          };
+          saveState();
+          renderAllUI();
+          showToast('⬆️ นำเข้าข้อมูลจากไฟล์ JSON สำเร็จแล้ว!', 'success');
+        } catch (err) {
+          console.error('Import error:', err);
+          showToast('ไฟล์เสียหายหรืออ่านข้อมูล JSON ไม่ได้', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function confirmResetAllData() {
+      openConfirmModal(
+        'ยืนยันการล้างข้อมูลทั้งหมด',
+        'ข้อมูลโปรไฟล์ สถิติ XP โน้ต และความคืบหน้าทั้งหมดในเครื่องจะถูกรีเซ็ตกลับเป็นค่าเริ่มต้น คุณต้องการดำเนินการต่อหรือไม่?',
+        async () => {
+          localStorage.removeItem(STORAGE_KEY);
+          await clearIndexedDBState();
+          appState = getDefaultState();
+          saveState();
+          renderAllUI();
+          showToast('🗑️ ล้างข้อมูลและรีเซ็ตระบบเรียบร้อยแล้ว', 'info');
+        }
+      );
+    }
+
+    /* =========================================================================
+     * 10. การค้นหาด่วน (Quick Search) และการแจ้งเตือนขั้นถัดไป
+     * ========================================================================= */
+    function handleQuickSearch(query) {
+      const box = document.getElementById('quick-search-results');
+      if (!box) return;
+      const q = (query || '').trim().toLowerCase();
+
+      if (!q) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      const items = [
+        { label: '🏠 หน้าแรก (Landing)', sub: 'ภาพรวม สถิติ และ 9 บันไดการเรียนรู้', action: () => navigateTo('home') },
+        { label: '📊 แดชบอร์ดส่วนตัว', sub: 'กราฟความคืบหน้า เป้าหมาย ปฏิทิน และ Badge', action: () => navigateTo('dashboard') },
+        { label: '⚙️ ตั้งค่า & Export/Import JSON', sub: 'โปรไฟล์ การเข้าถึง สำรองข้อมูล', action: () => navigateTo('settings') },
+        ...LEARNING_LEVELS.map(l => ({
+          label: `${l.emoji} ${l.titleTh} (${l.titleEn})`,
+          sub: l.audienceTh,
+          action: () => navigateTo('level', l.id)
+        }))
+      ];
+
+      const matched = items.filter(it =>
+        it.label.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q)
+      ).slice(0, 6);
+
+      if (matched.length === 0) {
+        box.innerHTML = `<div class="p-3 text-xs text-slate-500">ไม่พบรายการที่ตรงกับ "${escapeHTML(query)}"</div>`;
+      } else {
+        box.innerHTML = matched.map((m, idx) => `
+          <button
+            type="button"
+            data-search-idx="${idx}"
+            class="w-full text-left px-3.5 py-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 border-b last:border-b-0 border-slate-100 dark:border-slate-800 transition"
+          >
+            <div class="text-xs font-bold text-slate-800 dark:text-slate-100">${escapeHTML(m.label)}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHTML(m.sub)}</div>
+          </button>
+        `).join('');
+
+        box.querySelectorAll('button[data-search-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-search-idx'));
+            matched[idx].action();
+            box.classList.add('hidden');
+            document.getElementById('global-search-input').value = '';
+          });
+        });
+      }
+
+      box.classList.remove('hidden');
+    }
+
+    function openStageNotice(sectionKey) {
+      const infoMap = {
+        tools: {
+          title: 'คลังเครื่องมือกลาง (ข้อ 5)',
+          msg: 'รวม Pomodoro Timer, Flashcards SM-2, Study Planner, Markdown Notes, Mind Map, Habit Tracker, แบบทดสอบ VARK, เครื่องคิดเลข, ตัวนับคำ, โหมดโฟกัสเสียงธรรมชาติ และ Global Search จะถูกสร้างครบถ้วนใน "ขั้นที่ 5" เมื่อคุณพิมพ์ "ต่อ"'
+        },
+        resources: {
+          title: 'คลังแหล่งเรียนรู้ฟรี (ข้อ 6)',
+          msg: 'รวมลิงก์แหล่งเรียนรู้จริง เช่น Thai MOOC, Chula MOOC, Khan Academy, DLTV, สสวท., สพฐ., กศน., Google Scholar, ThaiJO, TCI พร้อมตัวกรองตามระดับชั้น จะถูกเพิ่มใน "ขั้นที่ 5"'
+        },
+        guardians: {
+          title: 'โซนผู้ปกครองและครู (ข้อ 7)',
+          msg: 'รวมแดชบอร์ดผู้ปกครองติดตามพัฒนาการบุตรหลาน และเครื่องมือครู (ตัวสร้างใบงานพิมพ์ได้ สุ่มชื่อ แบ่งกลุ่ม จับเวลาห้องเรียน คำนวณเกรด CSV และแม่แบบแผนการสอน Backward Design / 5E / PBL) จะถูกเพิ่มใน "ขั้นที่ 6"'
+        }
+      };
+
+      const target = infoMap[sectionKey] || {
+        title: 'กำลังพัฒนาตามลำดับขั้น',
+        msg: 'ฟีเจอร์ส่วนนี้จะถูกเพิ่มในขั้นตอนถัดไปของโครงการ LearnLadder'
+      };
+
+      openConfirmModal(target.title, target.msg, null, true);
+    }
+
+    /* =========================================================================
+     * 11. Toast, Confirm Modal และ Confetti
+     * ========================================================================= */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const colorMap = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 dark:bg-violet-700 text-white'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `toast-enter pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 ${colorMap[type] || colorMap.info}`;
+      toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 3000);
+    }
+
+    function openConfirmModal(title, message, onOkCallback, infoOnly = false) {
+      const modal = document.getElementById('custom-confirm-modal');
+      const cancelBtn = document.getElementById('confirm-modal-cancel');
+      const okBtn = document.getElementById('confirm-modal-ok');
+
+      setText('confirm-modal-title', title);
+      setText('confirm-modal-message', message);
+
+      cancelBtn.classList.toggle('hidden', infoOnly);
+      okBtn.textContent = infoOnly ? 'รับทราบ' : 'ยืนยัน';
+      okBtn.className = infoOnly
+        ? 'px-4 py-2 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-700 text-white transition'
+        : 'px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition';
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      cancelBtn.onclick = close;
+      okBtn.onclick = () => {
+        close();
+        if (typeof onOkCallback === 'function') onOkCallback();
+      };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function launchConfetti() {
+      const colors = ['#2563EB', '#7C3AED', '#F59E0B', '#10B981', '#EC4899'];
+      for (let i = 0; i < 24; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece rounded-sm';
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.width = `${6 + Math.random() * 6}px`;
+        piece.style.height = `${10 + Math.random() * 8}px`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDuration = `${1.6 + Math.random() * 1.1}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 2800);
+      }
+    }
+
+    /* =========================================================================
+     * 12. ฟังก์ชันอรรถประโยชน์และการเริ่มต้นระบบ (Utilities & Initialization)
+     * ========================================================================= */
+    function setText(id, val) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // ลงทะเบียน Service Worker แบบ Blob Inline เพื่อรองรับการทำงานออฟไลน์เมื่อรันผ่าน HTTP/HTTPS
+    function registerInlineServiceWorker() {
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+        const swCode = `
+          const CACHE_NAME = 'learnladder-v1';
+          self.addEventListener('install', event => {
+            self.skipWaiting();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then(cache => cache.addAll(['./']))
+            );
+          });
+          self.addEventListener('activate', event => {
+            event.waitUntil(self.clients.claim());
+          });
+          self.addEventListener('fetch', event => {
+            if (event.request.method !== 'GET') return;
+            event.respondWith(
+              fetch(event.request).catch(() => caches.match(event.request))
+            );
+          });
+        `;
+        try {
+          const blob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(blob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch (err) {
+          // ข้ามอย่างปลอดภัยหากสภาพแวดล้อมไม่อนุญาต
+        }
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // ผูกปุ่มเปิด Sidebar บนมือถือ
+      const toggleBtn = document.getElementById('btn-toggle-sidebar');
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+          const sidebar = document.getElementById('main-sidebar');
+          if (sidebar.classList.contains('-translate-x-full')) openSidebar();
+          else closeSidebar();
+        });
+      }
+
+      // ปิดกล่องค้นหาด่วนเมื่อคลิกนอกพื้นที่
+      document.addEventListener('click', (e) => {
+        const searchBox = document.getElementById('quick-search-results');
+        const searchInput = document.getElementById('global-search-input');
+        if (searchBox && !searchBox.contains(e.target) && e.target !== searchInput) {
+          searchBox.classList.add('hidden');
+        }
+      });
+
+      evaluateBadges();
+      saveState();
+      renderAllUI();
+      registerInlineServiceWorker();
+
+      // ตรวจสอบและซิงค์ข้อมูลจาก IndexedDB หากมีข้อมูลที่ใหม่กว่าหรือ localStorage ว่าง
+      loadFromIndexedDB().then((idbState) => {
+        if (idbState) {
+          const hasLocal = Boolean(localStorage.getItem(STORAGE_KEY));
+          const localSessions = Number(appState.stats && appState.stats.totalSessions) || 0;
+          const idbSessions = Number(idbState.stats && idbState.stats.totalSessions) || 0;
+          const localXp = Number(appState.stats && appState.stats.xp) || 0;
+          const idbXp = Number(idbState.stats && idbState.stats.xp) || 0;
+
+          if (!hasLocal || idbXp > localXp || idbSessions > localSessions) {
+            appState = normalizeLoadedState(idbState);
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {}
+            renderAllUI();
+          }
+        } else {
+          saveToIndexedDB(appState);
+        }
+      });
+
+      // เปิด Onboarding 3 ขั้นตอนอัตโนมัติในครั้งแรกที่เข้าใช้งาน
+      if (!appState.profile.onboardingCompleted) {
+        setTimeout(() => openOnboardingModal(false), 350);
+      }
+    });
+  </script>
+</body>
+</html>
